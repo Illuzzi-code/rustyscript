@@ -1,0 +1,153 @@
+# Ficha de evidencia — Puente al intérprete SCM (`CRunningScript`)
+
+**Fecha:** 2026-11-29 · **Estado:** núcleo implementado en `src/script/scm.rs`,
+**no cableado todavía a ninguna nativa del lenguaje**.
+
+Esta ficha documenta el origen de las direcciones y del formato de bytecode usados por
+el puente que permite a RustyScript ejecutar comandos nativos del motor de GTA SA
+(equivalente a `Command<Commands::X>()` en plugin-sdk, pero en Rust y sin exponer punteros).
+
+---
+
+## 1. Origen de los datos
+
+Todo procede de la copia de referencia `BASE-PARA-PROGRAMAR/` (plugin-sdk, **no versionada**):
+
+| Dato | Archivo del SDK | Valor |
+|---|---|---|
+| `CRunningScript::Init()` | `plugin_sa/game_sa/CRunningScript.cpp:118` | `0x4648E0` |
+| `CRunningScript::ProcessOneCommand()` | `plugin_sa/game_sa/CRunningScript.cpp:391` | `0x469EB0` |
+| `CommandHandlerTable` | `CRunningScript.cpp:11` | `0x8A6168` |
+| Layout y offsets | `plugin_sa/game_sa/CRunningScript.h:193-214` | tamaño `0xE0` |
+| Tipos de parámetro | `CRunningScript.h:14-39` (`eScriptParameterType`) | 0..18 |
+| Empaquetado de argumentos | `shared/extensions/ScriptCommands.cpp:27-141` | `ScriptCode` |
+| Estrategia de llamada | `shared/extensions/ScriptCommands.h:132-157` | `CallCommandById` |
+| Catálogo de comandos | `shared/extensions/scripting/ScriptCommandNames.h` | 1475 comandos SA |
+
+Convención: `__thiscall` (`this` en ECX), sin argumentos para `Init` y
+`ProcessOneCommand`. El SDK declara estas VAs como `SUPPORTED_10US`, es decir,
+válidas para GTA SA 1.0 US — el mismo target que RustyScript.
+
+**Confianza:** ALTA según plugin-sdk · **PENDIENTE** de contrastar con firma de bytes
+en nuestro ejecutable (no hay copia de `gta_sa.exe` en este repositorio; `work/` está
+excluido). Por eso el puente no está activo en el juego todavía.
+
+---
+
+## 2. Layout de `CRunningScript` (0xE0 bytes)
+
+| Offset | Campo | Tipo | Uso en el puente |
+|---:|---|---|---|
+| `0x00` | `m_pNext` | ptr | 0 (`Init`) |
+| `0x04` | `m_pPrev` | ptr | 0 (`Init`) |
+| `0x08` | `m_szName[8]` | bytes | `"plg-sdk\0"` |
+| `0x10` | `m_pBaseIP` | ptr | bytecode del comando |
+| `0x14` | `m_pCurrentIP` | ptr | bytecode del comando |
+| `0x18` | `m_apStack[8]` | 8 ptr | 0 (`Init`) |
+| `0x38` | `m_nSP` | u16 + pad2 | 0 |
+| `0x3C` | `m_aLocalVars[32]` | 32 × u32 | resultados de salida |
+| `0xBC` | `m_anTimers[2]` | 2 × i32 | 0 |
+| `0xC4` | `m_bIsActive` | bool | `Init` |
+| `0xC5` | `m_bCondResult` | bool | **resultado devuelto** |
+| `0xC6` | `m_bUseMissionCleanup` | bool | `false` |
+| `0xC7` | `m_bIsExternal` | bool | 0 |
+| `0xC8` | `m_bTextBlockOverride` | bool | 0 |
+| `0xCC` | `m_nWakeTime` | i32 | 0 |
+| `0xD0` | `m_nLogicalOp` | u16 | 0 |
+| `0xD2` | `m_bNotFlag` | bool | `(opcode >> 15) & 1` |
+| `0xD3` | `m_bWastedBustedCheck` | bool | 0 |
+| `0xD4` | `m_bWastedOrBusted` | bool | 0 |
+| `0xD8` | `m_pSceneSkipIP` | ptr | 0 |
+| `0xDC` | `m_bIsMission` | bool | `false` |
+| `0xE0` | — | — | tamaño total |
+
+El layout está assertions en tiempo de compilación (`offset_of!` + `size_of!`) en
+`src/script/scm.rs`, así que un cambio accidental rompe el build.
+
+---
+
+## 3. Formato del bytecode de un comando
+
+Idéntico al `ScriptCode` del SDK:
+
+```
+[ opcode: u16 LE ][ tipo: u8 ][ valor ... ] ... [ tipo: u8 ][ valor ... ]
+```
+
+- El ID "virtual" del enum (`0x10000 + opcode`) se recorta a 16 bits:
+  `CREATE_CHAR = 0x1009A` → bytes `9A 00`.
+- Tipos usados por el puente:
+
+| Constante | Valor | Payload |
+|---|---:|---|
+| `PARAM_END` | 0 | — |
+| `PARAM_INT32` | 1 | 4 bytes LE |
+| `PARAM_LOCAL_VAR` | 3 | índice u16 LE (0..31) |
+| `PARAM_INT8` | 4 | 1 byte |
+| `PARAM_INT16` | 5 | 2 bytes LE |
+| `PARAM_FLOAT` | 6 | 4 bytes LE IEEE-754 |
+| `PARAM_PASCAL_STRING` | 15 | longitud u8 + bytes |
+
+- **No se escribe `PARAM_END`**: el juego conoce el número de parámetros de cada opcode
+  y los consume desde `m_pCurrentIP` según su tabla interna (comportamiento copiado de
+  `CallCommandById` en el SDK). Por eso el número y tipo de argumentos debe coincidir
+  exactamente con el opcode.
+- Un parámetro de salida se codifica como `PARAM_LOCAL_VAR` + índice; el juego escribe
+  en `m_aLocalVars[índice]` y RustyScript copia el valor de vuelta a la variable prestada
+  después de `ProcessOneCommand`. Es el equivalente seguro de `SaveResultVariables`.
+
+Ejemplo verificado por test (`CREATE_CHAR`, 5 parámetros):
+
+```
+9A 00             CREATE_CHAR
+01 05 00 00 00    pedType = 5 (int32)
+01 E9 03 00 00    model = 1001 (int32)
+06 00 00 80 3F    x = 1.0
+06 00 00 00 40    y = 2.0
+06 00 00 40 40    z = 3.0
+```
+
+---
+
+## 4. Diferencias de seguridad frente al SDK
+
+| plugin-sdk | RustyScript |
+|---|---|
+| `CRunningScript` y `CPed**` visibles en la API | builder con `i32`/`f32`/`&str`; salidas copiadas a variables Rust |
+| El plugin decide libremente el opcode y los bytes | catálogo cerrado de 1475 IDs generado desde el SDK |
+| Sin límite de variables locales | máximo 32 slots, error `LocalVarOverflow` |
+| Sin límite de bytecode | límite de 1 KiB, error `CodeTooLarge` |
+| Cadenas C sin comprobar | longitud ≤ 255, error `StringTooLong` |
+
+---
+
+## 5. Validación disponible
+
+`cargo test --target i686-pc-windows-msvc` → **7 tests, 0 fallos**:
+
+1. `catalogo_y_wire_id` — 1475 comandos, resolución por nombre, recorte a 16 bits.
+2. `id_se_escribe_en_dos_bytes` — `CREATE_CHAR`, `SET_PLAYER_HEALTH`.
+3. `empaquetado_de_tipos` — i8/i16/i32/f32 con sus bytes de tipo.
+4. `cadena_pascal` — tipo 15 + longitud + bytes.
+5. `variables_locales_son_indices_secuenciales` — índices 0 y 1.
+6. `limite_de_variables_locales` — error al superar 32 slots.
+7. `layout_de_running_script` — tamaño `0xE0` y offsets críticos.
+
+Estos tests validan el **empaquetado y el layout**, no la ejecución en el juego.
+
+---
+
+## 6. Pendiente para activar el puente
+
+1. Verificar las firmas de bytes en `gta_sa.exe` en `0x4648E0` y `0x469EB0`
+   (file offset = VA − `0x400000` para `.text`: `0x648E0` y `0x69EB0`) con
+   `tools/verify_all.py` o un script equivalente.
+2. Comprobar en partida un comando simple sin salida (p. ej. `WAIT`) y uno con
+   salida (`GET_PLAYER_CHAR`) antes de migrar nativas.
+3. Añadir un `handle` opaco en `.rscript` para entidades (ped/vehicle/object/blip).
+4. Migrar `show_message`, `spawn_vehicle`, `create_actor`, `delete_actor` y
+   `give_weapon` al puente, manteniendo las VAs directas como fallback.
+
+**Riesgo actual:** si las VAs del SDK no coinciden con el ejecutable del usuario,
+llamar al puente puede cerrar el juego. Por eso no hay ninguna nativa que lo invoque
+en esta versión.

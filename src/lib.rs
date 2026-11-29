@@ -8,6 +8,7 @@
 
 extern crate alloc;
 
+#[cfg(not(test))]
 mod allocator;
 mod log;
 mod game;
@@ -18,6 +19,7 @@ mod controls;
 mod config;
 pub mod script;
 
+#[cfg(not(test))]
 use core::panic::PanicInfo;
 
 // ── DLL entry point ─────────────────────────────────────────────────────────
@@ -38,6 +40,8 @@ pub extern "system" fn DllMain(
     1
 }
 
+// Bajo `cargo test` el harness de Rust aporta su propio panic handler.
+#[cfg(not(test))]
 #[panic_handler]
 fn panic(_info: &PanicInfo) -> ! {
     log::write_line("[PANIC] rustymod panic — mod desactivado");

@@ -1,6 +1,6 @@
 # PROGRESS.md — Estado y hoja de ruta de RustyScript
 
-> Última actualización: **2026-11-29** · Repo: `main` @ `5e9644d`
+> Última actualización: **2026-11-29** · Repo: `main` @ `ac5e6ed` + Fase 3.6 (puente SCM)
 > Este archivo es la **fuente de verdad del estado del proyecto**. `README.md` resume;
 > `docs/natives.toml` es el catálogo estructurado; `docs/evidence/` es la evidencia binaria.
 >
@@ -16,15 +16,16 @@
 | Métrica | Valor |
 |---|---|
 | Compilación release `i686-pc-windows-msvc` | ✅ OK — `rustymod.dll`, 134.656 bytes |
-| Tests automatizados (`cargo test`) | ❌ 0 tests |
+| Tests automatizados (`cargo test --target i686-pc-windows-msvc`) | ✅ **7 tests, 0 fallos** (empaquetado SCM y layout) |
 | Nativas activas | **25 funciones + 8 campos de `player`** (33 entradas en `natives.toml`) |
 | Entradas planificadas / desactivadas | 20 (19 documentadas + `player.money`) |
 | Opcodes GTA SA en plugin-sdk (referencia) | **1.475** (`ScriptCommandNames.h`) |
-| Cobertura de opcodes frente al SDK | **~1,7 %** (25/1475) |
+| Opcodes portados a Rust (`src/script/opcodes.rs`) | ✅ **1.475** constantes + `by_name()` |
+| Cobertura de opcodes *usables desde `.rscript`* | **~1,7 %** (25/1475) — el puente aún no está cableado |
 | Eventos del juego con hook | 1 (`on frame`) vs ~30 en `plugin-sdk Events.h` |
 | Versiones de juego soportadas | 1 (GTA SA 1.0 US, VAs fijas) |
-| Avance global estimado vs CLEO/Sanny Builder completo | **≈25 % completado · ≈75 % restante** |
-| Avance estimado vs "lenguaje útil para mods comunes" | **≈60-65 % completado · ≈35-40 % restante** |
+| Avance global estimado vs CLEO/Sanny Builder completo | **≈28 % completado · ≈72 % restante** |
+| Avance estimado vs "lenguaje útil para mods comunes" | **≈62 % completado · ≈38 % restante** |
 
 ---
 
@@ -36,18 +37,19 @@ Ponderación de areas (juicio técnico, no una medida automática):
 |---|---:|---:|---:|
 | Núcleo del lenguaje (lexer / parser / compiler / VM) | 20 % | 75 % | 15,0 % |
 | Superficie nativa / opcodes | 30 % | 2 % | 0,6 % |
-| Hooking y eventos | 15 % | 15 % | 2,3 % |
-| Compatibilidad con ecosistema CLEO (`.cs`, `0Axx`) | 15 % | 5 % | 0,8 % |
+| Hooking y eventos (incluye puente SCM implementado) | 15 % | 20 % | 3,0 % |
+| Compatibilidad con ecosistema CLEO (`.cs`, `0Axx`) | 15 % | 7 % | 1,1 % |
 | Multi-versión / multi-juego | 5 % | 0 % | 0,0 % |
-| Documentación y evidencia | 5 % | 85 % | 4,3 % |
-| Tooling / tests / CLI | 10 % | 20 % | 2,0 % |
-| **Total** | **100 %** | — | **≈25 %** |
+| Documentación y evidencia | 5 % | 90 % | 4,5 % |
+| Tooling / tests / CLI | 10 % | 40 % | 4,0 % |
+| **Total** | **100 %** | — | **≈28 %** |
 
-Interpretación: lo que ya funciona **no es un prototipo** — el intérprete, el hook y la
-evidencia binaria son sólidos. Lo que falta es **superficie del juego**: hoy hay 25 nativas
-escritas a mano contra 1.475 opcodes que el juego ya sabe ejecutar, y un solo evento de
-entrada. El salto de calidad está en el **puente SCM estilo plugin-sdk**, no en escribir
-más lexer.
+Interpretación: el núcleo del lenguaje, el hook y la evidencia son sólidos, y ahora
+también lo está el **mecanismo** para hablar con el intérprete SCM del juego (1475 IDs
+portados + builder testado). Lo que falta no es ya "saber cómo", sino **conectarlo y
+validarlo**: el puente no se llama desde ninguna nativa, las VAs del SDK aún no se han
+contrastado con firma local, y solo existe un evento de entrada. Por eso el porcentaje
+sube de ≈25 % a ≈28 %, pero sigue lejos del 100 %.
 
 ---
 
@@ -60,7 +62,7 @@ más lexer.
 | 2 | Jugador, HUD, teclas y log | ✅ Completada — F6/F7 confirmados |
 | 3 | Lexer, parser, compilador, VM, loader y nativas base | ✅ Implementada y ejecutándose |
 | 3.5 | Blips, wanted y coronas | 🟡 Código completo; **validación visual pendiente** |
-| 3.6 | Puente a comandos SCM (estilo `Command<Commands::X>()`) | ⬜ No iniciada — **prioridad máxima** |
+| 3.6 | Puente a comandos SCM (estilo `Command<Commands::X>()`) | 🟡 **Núcleo listo** (1475 IDs + builder + 7 tests); cableado y prueba en juego pendientes |
 | 4 | Config `.toml`, CLI, distribución y pulido | ⬜ No iniciada |
 
 ---
@@ -75,39 +77,55 @@ más lexer.
 - **Nativas activas**: HUD, reloj, clima, 7 spawns, 7 blips, 3 wanted, 1 corona.
 - **Correcciones recientes** (commit `5e9644d`): VAs de wanted (`0x561870`, `0x561970`,
   `0x561270`, `0x609310`) y ABI `__thiscall` con `RET 4` sin `add esp,4` extra.
-- **Evidencia**: 16 fichas en `docs/evidence/` con firmas, xrefs y confianza; tools Python
+- **Puente SCM (Fase 3.6)**: `src/script/opcodes.rs` con 1475 IDs y `by_name()`,
+  `src/script/scm.rs` con `ScmCall` (builder de argumentos, `CRunningScript` `#[repr(C)]`
+  de 0xE0 bytes, `Init` + `ProcessOneCommand` por `__thiscall`, copia segura de salidas).
+  VAs: `0x4648E0` / `0x469EB0` según plugin-sdk. Ficha: `docs/evidence/scm_bridge.md`.
+- **Tests**: 7 tests unitarios en `cargo test --target i686-pc-windows-msvc`
+  (IDs, empaquetado de tipos, cadenas Pascal, índices de variables locales, límites y layout).
+  El harness de tests ya no entra en conflicto con el panic handler ni el allocator del `.asi`.
+- **Evidencia**: 15 fichas en `docs/evidence/` (14 anteriores + `scm_bridge.md`) con firmas, xrefs y confianza; tools Python
   de verificación (`tools/verify_all.py`).
-- **Documentación sincronizada en esta sesión**: `README.md`, `docs/natives.toml` y este
-  `PROGRESS.md`; catálogo validado con `tomllib` (53 entradas).
+- **Documentación sincronizada en esta sesión**: `README.md`, `docs/natives.toml`,
+  `docs/evidence/scm_bridge.md` y este `PROGRESS.md`; catálogo validado con `tomllib`
+  (53 entradas).
 
 ---
 
 ## 5. Lo que falta, por prioridad
 
-### P0 — Puente SCM seguro (el cambio que multiplica la superficie)
+### P0 — Puente SCM seguro 🟡 NÚCLEO HECHO, CABLEADO PENDIENTE
 
 Inspirado en `BASE-PARA-PROGRAMAR/shared/extensions/ScriptCommands.h` y
 `examples/ScriptCommands/ScriptCommands.cpp`, pero adaptado a Rust y al modelo seguro:
 
-1. Portar el layout de `CRunningScript` (`plugin_sa/game_sa/CRunningScript.h`) a una
-   struct `#[repr(C)]` con los 32 slots de variables locales, stack de 8, timers,
-   `m_bCondResult`, `m_bNotFlag`, `m_pBaseIP` y `m_pCurrentIP`.
-2. Portar el enum de 1.475 IDs de `ScriptCommandNames.h` (GTA SA, rango `0x10000+`).
-3. Implementar `call_command(id, &[Arg]) -> Result<Cond, VmError>`: construir el bytecode
-   del comando en un buffer, inicializar un `CRunningScript` falso, llamar
-   `ProcessOneCommand` y leer los resultados de vuelta.
-4. Exponerlo al lenguaje como una familia controlada (`native_call!`/nativas derivadas),
-   **sin punteros crudos**: handles opacos con tabla de validación y generación.
-5. Migrar las 25 nativas actuales al puente cuando el equivalente SCM exista, manteniendo
-   las llamadas directas solo donde el opcode no cubra (ej. precisión de VAs).
+1. ✅ Portar el layout de `CRunningScript` (`plugin_sa/game_sa/CRunningScript.h`) a una
+   struct `#[repr(C)]` de `0xE0` bytes con 32 slots de variables locales, stack de 8,
+   timers, `m_bCondResult`, `m_bNotFlag`, `m_pBaseIP` y `m_pCurrentIP`
+   (assertions de tamaño/offset en `scm.rs`).
+2. ✅ Portar el enum de 1.475 IDs de `ScriptCommandNames.h` a `src/script/opcodes.rs`
+   con `wire_id()` y `by_name()`, sin duplicados.
+3. ✅ Implementar `ScmCall::call()`: empaqueta el bytecode, llama `Init` y
+   `ProcessOneCommand` con `__thiscall`, copia `m_aLocalVars` a variables Rust (`out_i32`,
+   `out_f32`) y devuelve `m_bCondResult`. Límites: 32 LVars, 255 bytes de cadena, 1 KiB
+   de bytecode. 7 tests unitarios del empaquetado y del layout.
+4. ⬜ Exponerlo al lenguaje como una familia controlada, **sin punteros crudos**:
+   antes hace falta un tipo `handle` opaco con tabla de validación y generación.
+5. ⬜ Migrar las 25 nativas actuales al puente cuando el equivalente SCM exista,
+   manteniendo las llamadas directas solo donde el opcode no cubra (ej. precisión de VAs).
 
-**Entregable**: `create_actor`, `delete_actor`, `spawn_vehicle(model,x,y,z)`,
-`give_weapon` y `show_message` funcionando vía opcode, con tests unitarios del empaquetado
-de argumentos.
+**Bloqueo actual (por decisión, no por error)**: el puente no se invoca desde el juego
+porque las VAs `0x4648E0` / `0x469EB0` provienen del SDK y no se han verificado con firma
+en nuestro ejecutable (no hay `gta_sa.exe` en el repo). Llamarlo con una VA errónea
+podría cerrar el juego. Antes de cablear: verificar firmas y probar `WAIT` en partida.
+
+**Entregable pendiente**: `create_actor`, `delete_actor`, `spawn_vehicle(model,x,y,z)`,
+`give_weapon` y `show_message` funcionando vía opcode. El entregable ya completado es
+el builder + catálogo + tests + ficha `docs/evidence/scm_bridge.md`.
 
 ### P1 — Calidad y confiabilidad
 
-- `cargo test`: lexer, parser, compilador, VM (hoy 0 tests).
+- Ampliar `cargo test` de 7 tests (puente SCM) a lexer, parser, compilador y VM.
 - Corregir slots de variables locales en bloques anidados.
 - Límite real de 16 scripts y diagnósticos `W02` (variable no usada) / `E12` (rango).
 - Revisar los 27 warnings de compilación, en especial `static_mut_refs` en `hook.rs` y
@@ -141,6 +159,7 @@ de argumentos.
 | El plugin puede tocar cualquier puntero | El script solo ve valores y handles opacos, con clamp |
 | Eventos se registran con macros en tiempo de construcción | VM con presupuesto de tiempo y aislamiento de fallos por script |
 | Cada nativa se escribe en C++ y se recompila | Scripts `.rscript` se recargan en caliente con F9 |
+| `ScriptCode` escribe bytes sin límite y expone `CPed**` | `ScmCall` valida longitudes, índices y copia salidas a `i32`/`f32` |
 | Documentación dispersa en wiki y headers | `docs/evidence/` + `natives.toml` + `PROGRESS.md` versionados |
 
 **No copiar**: el modelo de exposición directa de punteros, la dependencia de MSVC/CRT,
@@ -160,8 +179,10 @@ Se considerará equivalente a CLEO cuando RustyScript pueda:
 6. Soportar más de una versión del juego mediante firmas, no VAs quemadas.
 7. Tener suite de tests, CLI y diagnósticos con número de línea.
 
-Hoy se cumplen parcialmente el punto 1 (sin hilos etiquetados) y ninguno del 2-7;
-por eso el estimado global ronda el 25 %.
+Hoy se cumple parcialmente el punto 1 (sin hilos etiquetados) y el punto 2 tiene el
+**mecanismo** (1475 IDs + builder testado) pero aún **0 % de comandos invocables desde
+`.rscript`**; los puntos 3-7 siguen sin cumplirse. Por eso el estimado global ronda
+el 28 %, no el 100 %.
 
 ---
 
@@ -175,6 +196,9 @@ python -c "import tomllib; print(len(tomllib.load(open('docs/natives.toml','rb')
 rustup target add i686-pc-windows-msvc
 cargo build --release --target i686-pc-windows-msvc
 
+# Tests unitarios (7 pruebas del puente SCM, sin necesidad del juego)
+cargo test --target i686-pc-windows-msvc
+
 # Instalación en el juego
 Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
           "<ruta del juego>\rustymod.asi" -Force
@@ -187,3 +211,4 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | Fecha | Cambio |
 |---|---|
 | 2026-11-29 | Creación de `PROGRESS.md`; sincronización de `README.md` y `docs/natives.toml` con el código (`5e9644d`); `BASE-PARA-PROGRAMAR/` excluido de Git. |
+| 2026-11-29 | Fase 3.6: `src/script/opcodes.rs` (1475 IDs), `src/script/scm.rs` (builder + layout + 7 tests), `docs/evidence/scm_bridge.md`; `cargo test` habilitado en `no_std`; porcentaje revisado a ≈28 %. |

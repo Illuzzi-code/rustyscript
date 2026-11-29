@@ -193,6 +193,21 @@ pub const NUM_CORONAS: usize = 0xC3E038;
 /// En tiempo real: *(*(0xB74490) + 0xB8)  — Confianza: MEDIA
 pub const PLAYERINFO_OFFSET_MONEY: usize = 0xB8;
 
+// ── Intérprete SCM (CRunningScript) ────────────────────────────────────────
+// Procedente de plugin-sdk plugin_sa/game_sa/CRunningScript.cpp (SUPPORTED_10US).
+// __thiscall: this se pasa en ECX. Verificado contra el SDK, pendiente de firma
+// local con nuestro ejecutable (docs/evidence/scm_bridge.md).
+
+/// CRunningScript::Init() — inicializa el script falso antes de ejecutar un comando.
+pub const CRUNNING_SCRIPT_INIT: usize = 0x4648E0;
+
+/// CRunningScript::ProcessOneCommand() — ejecuta exactamente un opcode SCM.
+pub const CRUNNING_SCRIPT_PROCESS_ONE_COMMAND: usize = 0x469EB0;
+
+/// Tabla de handlers de comandos (CRunningScript::CommandHandlerTable).
+/// Referencia del SDK; no se usa directamente en el puente.
+pub const COMMAND_HANDLER_TABLE: usize = 0x8A6168;
+
 // ── Punto de hook ──────────────────────────────────────────────────────────
 
 /// El E8 (CALL rel32) en 0x53E981 es el único call a CGame::Process.

@@ -54,10 +54,14 @@ mejora el modelo:
 - **Carga en caliente**: todos los `.rscript` se recargan con **F9**, sin reiniciar.
 - **Traza propia**: `RustyMod.log` con firmas, bytes del parche y trazas de la VM.
 
-**Objetivo de diseño (ver `PROGRESS.md`)**: añadir un puente estilo
-`Command<Commands::X>()` del SDK, pero en Rust y *seguro* — construir un `CRunningScript`
-temporal en memoria del juego para llamar los 1475 comandos nativos sin exponer punteros
-al script. Es el salto que separa "25 nativas escritas a mano" de "lenguaje completo".
+**Puente SCM (nuevo)**: ya existe un núcleo estilo `Command<Commands::X>()` del SDK,
+pero en Rust y *seguro*: `src/script/opcodes.rs` cataloga los 1475 comandos y
+`src/script/scm.rs` empaqueta argumentos, ejecuta un comando con un `CRunningScript`
+temporal y copia las salidas a variables Rust — sin exponer punteros al script.
+Está validado con 7 tests unitarios y documentado en `docs/evidence/scm_bridge.md`,
+pero **todavía no está cableado a ninguna nativa**: falta verificar las VAs con firma
+local y probarlo en juego antes de migrar las nativas actuales. Es el salto que separa
+"25 nativas escritas a mano" de "lenguaje completo". Ver `PROGRESS.md`.
 
 ---
 
@@ -69,13 +73,14 @@ al script. Es el salto que separa "25 nativas escritas a mano" de "lenguaje comp
 | **Lenguaje `.rscript`** | Lexer, parser, compilador a bytecode y VM de pila propios, todo en Rust `no_std` + `alloc`. |
 | **Eventos** | `on start`, `on frame`, `on key <tecla>`, `on held <tecla>`. |
 | **Nativas del juego** | 25 funciones activas: jugador, HUD, hora, clima, spawns por truco, blips, wanted y coronas; más 8 campos de `player`. Catálogo completo en `docs/natives.toml`. |
+| **Puente SCM (experimental)** | 1475 opcodes catalogados + builder seguro de comandos (`opcodes.rs` / `scm.rs`). Núcleo testado; sin cablear al lenguaje todavía. |
 | **Aislamiento de fallos** | Presupuesto de 2 ms por frame, pausa/reanudación y desactivación del script tras 3 errores en 5 s. Sin cerrar el juego. |
 | **Log** | `RustyMod.log` junto al `.asi`, con firmas, bytes del parche y trazas del intérprete. |
 | **Evidencia** | `docs/evidence/` con firmas de bytes, xrefs, VAs corregidas y nivel de confianza. |
 
 ---
 
-## Estado del proyecto: **Fase 3 cerrada · Fase 3.5 implementada (validación pendiente)**
+## Estado del proyecto: **Fase 3 cerrada · Fase 3.5 implementada · Fase 3.6 en curso**
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -83,7 +88,8 @@ al script. Es el salto que separa "25 nativas escritas a mano" de "lenguaje comp
 | **Fase 1** | Hook estable en `CGame::Process` con encadenado de otros ASI | ✅ Completada y probada en juego |
 | **Fase 2** | Acceso al jugador, HUD, teclas y log | ✅ Completada — salud y armadura confirmadas en juego (F6/F7) |
 | **Fase 3** | Lenguaje RustyScript: lexer, parser, compilador, VM, loader y nativas | ✅ Implementada y ejecutándose en juego |
-| **Fase 3.5** | Blips, nivel de búsqueda y coronas | 🟡 **Implementadas en código**; pendiente de validación visual y del puente SCM |
+| **Fase 3.5** | Blips, nivel de búsqueda y coronas | 🟡 **Implementadas en código**; pendiente de validación visual |
+| **Fase 3.6** | Puente SCM estilo plugin-sdk en Rust seguro | 🟡 **Núcleo implementado y testado**; sin cablear ni probar en juego |
 | **Fase 4** | Configuración por archivo `.toml`, distribución y pulido | ⬜ No iniciada |
 
 Evidencia de la fase actual (log real de una partida, `RustyMod.log`):
@@ -105,11 +111,14 @@ VM: CallNative(SetWanted, argc=1) -> set_wanted(3)
 - Confirmar visualmente `show_message`, coronas y blips en partida (tras los arreglos de lifetime y VAs).
 - Validar la reanudación de `wait()` con el presupuesto de frame.
 - Activar `player.money` solo tras verificarlo en juego (hoy devuelve `0`).
-- Añadir `cargo test` para lexer / parser / compilador / VM (hoy no hay ninguno).
+- ✅ `cargo test` ya existe (7 tests del puente SCM); ampliarlo a lexer / parser / compiler / VM.
+- Verificar con firma local las VAs `0x4648E0` / `0x469EB0` y probar el puente en juego
+  antes de cablearlo a nativas (`docs/evidence/scm_bridge.md`).
 - Implementar el límite de 16 scripts y los diagnósticos `W02` / `E12`.
 - Corregir la asignación de slots de variables locales en bloques anidados.
 - Sincronizar `docs/natives.md` con `docs/natives.toml` y con el código.
-- Puente a comandos SCM estilo plugin-sdk (`Command<Commands::CREATE_CHAR>`…) en Rust seguro.
+- Añadir un tipo `handle` opaco para exponer entidades sin punteros y migrar
+  `create_actor`, `spawn_vehicle`, `give_weapon` y `show_message` al puente SCM.
 
 ---
 
@@ -132,7 +141,9 @@ src/
     ├── compiler.rs   AST → bytecode (Opcode) + chequeos semánticos
     ├── vm.rs         Máquina de pila, frames, wait(), presupuesto de tiempo
     ├── natives.rs    Implementación de cada función nativa
-    └── loader.rs     FindFirstFileA / CreateFileA / ReadFile
+    ├── loader.rs     FindFirstFileA / CreateFileA / ReadFile
+    ├── opcodes.rs    GENERADO: 1475 IDs SCM desde plugin-sdk + by_name()
+    └── scm.rs        Puente seguro a CRunningScript::ProcessOneCommand + tests
 ```
 
 `docs/rustyscript-spec.md` es la especificación del lenguaje v0.1; `docs/natives.md` y
@@ -214,6 +225,13 @@ cargo build --release --target i686-pc-windows-msvc
 
 Resultado: `target\i686-pc-windows-msvc\release\rustymod.dll`
 (134.656 bytes en la última compilación verificada).
+
+Tests unitarios (no necesitan el juego; validan el empaquetado SCM y el layout):
+
+```powershell
+cargo test --target i686-pc-windows-msvc
+# 7 passed; 0 failed
+```
 
 Instalación:
 

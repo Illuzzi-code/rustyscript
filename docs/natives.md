@@ -1,5 +1,11 @@
 # Catálogo de funciones nativas — RustyScript
 
+> **Fuente estructurada:** `docs/natives.toml` (53 entradas, sincronizada con
+> `src/script/compiler.rs`, `src/game.rs` y `src/script/natives.rs` en 2026-11-29).
+> Este Markdown es la explicación legible; si difieren, manda el `.toml`.
+> **Puente SCM:** 1475 opcodes portados en `src/script/opcodes.rs` y builder en
+> `src/script/scm.rs`, aún no cableado a nativas (`docs/evidence/scm_bridge.md`).
+
 Versión: GTA San Andreas 1.0 US  
 SHA-256 exe: `F01A00CE950FA40CA1ED59DF0E789848C6EDCF6405456274965885D0929343AC`
 

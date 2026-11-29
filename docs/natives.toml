@@ -23,8 +23,10 @@
 #   tested       = confirmada en juego (false = implementada pero sin validar visual)
 #
 # Nota: las nativas activas se implementan hoy con llamadas directas a VAs verificadas.
-# El objetivo de la Fase 3.5/4 es migrarlas a un puente de comandos SCM seguro,
-# inspirado en shared/extensions/ScriptCommands.h del plugin-sdk. Ver PROGRESS.md.
+# Ya existe un puente de comandos SCM seguro en Rust (src/script/opcodes.rs con 1475 IDs
+# y src/script/scm.rs con ScmCall), inspirado en shared/extensions/ScriptCommands.h
+# del plugin-sdk, pero AUN NO está cableado a estas nativas: ver docs/evidence/scm_bridge.md.
+# La migración de `sdk_command` a ejecución real vía puente es la Fase 3.6 pendiente. Ver PROGRESS.md.
 
 # ════════════════════════════════════════════════════════════════════════════
 # IMPLEMENTADAS / DECLARADAS (todas activas salvo player.money)

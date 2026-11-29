@@ -520,3 +520,17 @@ set_weather(id)
 spawn_rhino()   spawn_hydra()
 spawn_hunter()  spawn_monster()  spawn_hotring()
 ```
+
+---
+
+## 16. Puente SCM (estado experimental, no expuesto al lenguaje)
+
+`src/script/opcodes.rs` contiene los **1475 comandos** de GTA SA portados desde plugin-sdk
+(`Commands::NOMBRE = 0x10000 + opcode`). `src/script/scm.rs` implementa `ScmCall`: empaqueta
+los parámetros en bytecode SCM, ejecuta un comando con un `CRunningScript` temporal
+(`Init` + `ProcessOneCommand`) y copia las salidas a variables Rust sin exponer punteros.
+
+En esta versión **el lenguaje no puede invocarlo todavía**: las nativas siguen usando
+llamadas directas y el puente no se activa en juego hasta verificar sus VAs con firma local.
+Cuando se cablee, permitirá añadir nativas nuevas (actores, vehículos por modelo, armas)
+sin escribir VAs a mano. Detalle completo: `docs/evidence/scm_bridge.md` y `PROGRESS.md`.

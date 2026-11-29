@@ -11,6 +11,8 @@ pub mod compiler;
 pub mod vm;
 pub mod natives;
 pub mod loader;
+pub mod opcodes;   // catálogo de 1475 comandos SCM (generado desde plugin-sdk)
+pub mod scm;       // puente seguro a ProcessOneCommand
 
 pub use lexer::*;
 pub use parser::*;
