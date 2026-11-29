@@ -308,5 +308,6 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-30 | **Fase 8 iniciada**: 6 nativas (sphere_add con 4 floats verificados en handler 0x47C598; marker_add/remove/clear_all vía C3dMarkers VAs; player_in_area/near con cálculo directo). Script PRUEBA-MISION.rscript, 26 tests. |
 | 2026-11-30 | **Fase 8 cerrada ✅**: M/N/B/G validados en juego; handles con generación visibles (65536, 65537…). HUD de misión no se expone: handlers 014E/0150 dieron targets inválidos. Siguiente: Fase 9 (eventos de misión). |
 | 2026-12-01 | Añadido `sphere_remove` (REMOVE_SPHERE 03BD) y ejemplo `PRUEBA-00FE.rscript`: esfera fija + `player_near` (equivalente a 00FE) + borrado al acercarse. Handler de 03BD no verificado; documentado con precaución. |
+| 2026-12-01 | Fix VM: comparación Handle↔Int en `values_eq`/`values_lt` para permitir `if handle >= 0` en scripts de misiones. |
 | 2026-11-29 | **Fase 7 iniciada**: `Value::Handle(u32)` con generación; create_actor/spawn_vehicle devuelven handle tipado; delete/give validan índice+generación; 2 tests nuevos. |
 

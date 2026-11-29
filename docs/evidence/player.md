@@ -249,3 +249,11 @@ un handle viejo seguiría siendo válido y apuntaría a otra entidad. RustyScrip
 - Los scripts antiguos que guardaban el handle en una variable `int` siguen funcionando
   por compatibilidad (`Value::Int` se acepta como handle legacy).
 - Test: `handle_codifica_slot_y_generacion` y `handle_invalido_no_resuelve`.
+
+## 8. Comparación de handles (2026-12-01)
+
+`player_near`/`sphere_add`: `objetivo = sphere_add(...)` devuelve `Value::Handle`,
+pero `if objetivo >= 0` comparaba contra `Value::Int` y la VM devolvía
+`error[E10]: type error: comparison of incompatible types`. Corregido: `values_eq`
+y `values_lt` comparan handles con enteros usando el valor empaquetado
+`(generación << 16) | slot` (y `0` = inválido). También se comparan Handle↔Handle.

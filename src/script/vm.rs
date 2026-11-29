@@ -467,6 +467,10 @@ fn values_eq(a: &Value, b: &Value) -> bool {
         (Value::Bool(x),  Value::Bool(y))  => x == y,
         (Value::Str(x),   Value::Str(y))   => x == y,
         (Value::Nil,       Value::Nil)      => true,
+        // Un handle es un u32 empaquetado: comparar con Int (0 = inválido).
+        (Value::Handle(x), Value::Int(y))   => *x == (*y as u32),
+        (Value::Int(x),   Value::Handle(y)) => (*x as u32) == *y,
+        (Value::Handle(x), Value::Handle(y)) => x == y,
         _                                  => false,
     }
 }
@@ -477,6 +481,9 @@ fn values_lt(a: &Value, b: &Value) -> Result<bool, VmError> {
         (Value::Float(x), Value::Float(y)) => Ok(x < y),
         (Value::Int(x),   Value::Float(y)) => Ok((*x as f32) < *y),
         (Value::Float(x), Value::Int(y))   => Ok(*x < (*y as f32)),
+        (Value::Handle(x), Value::Int(y))  => Ok(*x < (*y as u32)),
+        (Value::Int(x),   Value::Handle(y)) => Ok((*x as u32) < *y),
+        (Value::Handle(x), Value::Handle(y)) => Ok(x < y),
         _ => Err(VmError::new("type error: comparison of incompatible types")),
     }
 }
