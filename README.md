@@ -58,10 +58,12 @@ mejora el modelo:
 pero en Rust y *seguro*: `src/script/opcodes.rs` cataloga los 1475 comandos y
 `src/script/scm.rs` empaqueta argumentos, ejecuta un comando con un `CRunningScript`
 temporal y copia las salidas a variables Rust — sin exponer punteros al script.
-Está validado con 7 tests unitarios y documentado en `docs/evidence/scm_bridge.md`,
-pero **todavía no está cableado a ninguna nativa**: falta verificar las VAs con firma
-local y probarlo en juego antes de migrar las nativas actuales. Es el salto que separa
-"25 nativas escritas a mano" de "lenguaje completo". Ver `PROGRESS.md`.
+Está validado con 7 tests unitarios y documentado en `docs/evidence/scm_bridge.md`;
+sus VAs (`0x4648E0` / `0x469EB0`) ya se verificaron con firma contra el `gta_sa.exe`
+instalado (29-11-2026, SHA-256 idéntico al objetivo). Pero **todavía no está cableado
+a ninguna nativa ni se ha ejecutado en juego**: falta probar un opcode real antes de
+migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano" de
+"lenguaje completo". Ver `PROGRESS.md`.
 
 ---
 
@@ -112,8 +114,9 @@ VM: CallNative(SetWanted, argc=1) -> set_wanted(3)
 - Validar la reanudación de `wait()` con el presupuesto de frame.
 - Activar `player.money` solo tras verificarlo en juego (hoy devuelve `0`).
 - ✅ `cargo test` ya existe (7 tests del puente SCM); ampliarlo a lexer / parser / compiler / VM.
-- Verificar con firma local las VAs `0x4648E0` / `0x469EB0` y probar el puente en juego
-  antes de cablearlo a nativas (`docs/evidence/scm_bridge.md`).
+- ✅ VAs `0x4648E0` / `0x469EB0` verificadas con firma en el juego instalado; queda
+  probar un opcode real en partida antes de cablear el puente a nativas
+  (`docs/evidence/scm_bridge.md`).
 - Implementar el límite de 16 scripts y los diagnósticos `W02` / `E12`.
 - Corregir la asignación de slots de variables locales en bloques anidados.
 - Sincronizar `docs/natives.md` con `docs/natives.toml` y con el código.

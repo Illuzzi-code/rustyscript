@@ -28,9 +28,26 @@ Convención: `__thiscall` (`this` en ECX), sin argumentos para `Init` y
 `ProcessOneCommand`. El SDK declara estas VAs como `SUPPORTED_10US`, es decir,
 válidas para GTA SA 1.0 US — el mismo target que RustyScript.
 
-**Confianza:** ALTA según plugin-sdk · **PENDIENTE** de contrastar con firma de bytes
-en nuestro ejecutable (no hay copia de `gta_sa.exe` en este repositorio; `work/` está
-excluido). Por eso el puente no está activo en el juego todavía.
+**Confianza:** ALTA — contrastada el 2026-11-29 contra
+`D:\Grand Theft Auto San Andreas\gta_sa.exe`, cuyo SHA-256 es
+`F01A00CE950FA40CA1ED59DF0E789848C6EDCF6405456274965885D0929343AC`, exactamente el
+objetivo del proyecto. Verificación con el script `verify_scm.py` (temporal):
+
+| VA | File offset* | Bytes encontrados | Conclusión |
+|---:|---:|---|---|
+| `0x4648E0` (`Init`) | `0x63CE0` | `E9 CB DD 0F 01 …` | Trampolino de 5 bytes → `0x15626B0` (sección HOODLUM), donde está la implementación real: `8B D1 8B 0D 44 9D 85 00 …` copia `"plg-sdk"`-style name y pone a 0 `m_pNext/m_pPrev/m_pBaseIP/m_pCurrentIP`. Hay 3 xrefs `CALL` al trampolino (`0x468D82`, `0x156A2CA`, `0x156E274`). Llamar a `0x4648E0` ejecuta `Init` correctamente. |
+| `0x469EB0` (`ProcessOneCommand`) | `0x692B0` | `66 FF 05 F4 47 A4 00 8B 51 14 33 C0 66 8B 02 83 C2 02 89 51 14 …` | Código real: lee el opcode en 16 bits desde `[ECX+0x14]` (`m_pCurrentIP`), avanza el puntero 2 bytes y extrae el bit NOT — coincide con la descripción del SDK. |
+
+\* File offset = VA − `0x400000` (ImageBase) − `0x1000` (RVA de `.text`) + `0x400`
+(PointerToRawData de `.text`) = **VA − `0xC00`**. El punto de hook `0x53E981` → `0x53DD81` del README sigue esta misma fórmula.
+
+**Nota:** el trampolino en `0x4648E0` procede de la sección HOODLUM del ejecutable (crack
+no-CD incluido en esta instalación), no de RustyScript. El puente lo llama igual que el
+juego, por lo que es seguro en esta instalación. En otra copia de SA 1.0 US con hash
+distinto habría que repetir la verificación.
+
+A pesar de la verificación, el puente **sigue sin cablearse** a ninguna nativa: la
+ejecución en juego de un opcode todavía no se ha probado.
 
 ---
 
@@ -139,15 +156,16 @@ Estos tests validan el **empaquetado y el layout**, no la ejecución en el juego
 
 ## 6. Pendiente para activar el puente
 
-1. Verificar las firmas de bytes en `gta_sa.exe` en `0x4648E0` y `0x469EB0`
-   (file offset = VA − `0x400000` para `.text`: `0x648E0` y `0x69EB0`) con
-   `tools/verify_all.py` o un script equivalente.
-2. Comprobar en partida un comando simple sin salida (p. ej. `WAIT`) y uno con
-   salida (`GET_PLAYER_CHAR`) antes de migrar nativas.
-3. Añadir un `handle` opaco en `.rscript` para entidades (ped/vehicle/object/blip).
-4. Migrar `show_message`, `spawn_vehicle`, `create_actor`, `delete_actor` y
+1. ✅ **Verificado** el 2026-11-29 contra el `gta_sa.exe` instalado (hash idéntico):
+   VAs, bytes y xrefs documentados en la sección 1.
+2. ⬜ Comprobar en partida un comando simple sin salida (p. ej. `WAIT`) y uno con
+   salida (`GET_PLAYER_CHAR`) antes de migrar nativas. Requiere exponer un nativo
+   experimental de prueba o un test en el arranque.
+3. ⬜ Añadir un `handle` opaco en `.rscript` para entidades (ped/vehicle/object/blip).
+4. ⬜ Migrar `show_message`, `spawn_vehicle`, `create_actor`, `delete_actor` y
    `give_weapon` al puente, manteniendo las VAs directas como fallback.
 
-**Riesgo actual:** si las VAs del SDK no coinciden con el ejecutable del usuario,
-llamar al puente puede cerrar el juego. Por eso no hay ninguna nativa que lo invoque
-en esta versión.
+**Riesgo actual:** las VAs ya están confirmadas en esta instalación, pero el puente
+todavía no se ejecuta en juego; hasta probar un opcode real no se puede descartar un
+problema de ABI, de longitud de parámetros o de estado del `CRunningScript` falso.
+Por eso no hay ninguna nativa que lo invoque en esta versión.

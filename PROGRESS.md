@@ -47,8 +47,9 @@ Ponderación de areas (juicio técnico, no una medida automática):
 Interpretación: el núcleo del lenguaje, el hook y la evidencia son sólidos, y ahora
 también lo está el **mecanismo** para hablar con el intérprete SCM del juego (1475 IDs
 portados + builder testado). Lo que falta no es ya "saber cómo", sino **conectarlo y
-validarlo**: el puente no se llama desde ninguna nativa, las VAs del SDK aún no se han
-contrastado con firma local, y solo existe un evento de entrada. Por eso el porcentaje
+validarlo**: el puente no se llama desde ninguna nativa, las VAs ya se contrastaron con
+firma en el `gta_sa.exe` instalado (2026-11-29) pero **ningún opcode se ha ejecutado
+todavía en juego**, y solo existe un evento de entrada. Por eso el porcentaje
 sube de ≈25 % a ≈28 %, pero sigue lejos del 100 %.
 
 ---
@@ -114,10 +115,12 @@ Inspirado en `BASE-PARA-PROGRAMAR/shared/extensions/ScriptCommands.h` y
 5. ⬜ Migrar las 25 nativas actuales al puente cuando el equivalente SCM exista,
    manteniendo las llamadas directas solo donde el opcode no cubra (ej. precisión de VAs).
 
-**Bloqueo actual (por decisión, no por error)**: el puente no se invoca desde el juego
-porque las VAs `0x4648E0` / `0x469EB0` provienen del SDK y no se han verificado con firma
-en nuestro ejecutable (no hay `gta_sa.exe` en el repo). Llamarlo con una VA errónea
-podría cerrar el juego. Antes de cablear: verificar firmas y probar `WAIT` en partida.
+**Bloqueo actual (por decisión, no por error)**: las VAs `0x4648E0` / `0x469EB0`
+✅ **ya están verificadas** contra `D:\Grand Theft Auto San Andreas\gta_sa.exe`
+(SHA-256 `F01A00CE…343AC`, el objetivo exacto): `Init` entra por un trampolino de 5 bytes
+a su implementación real en HOODLUM (`0x15626B0`) y `ProcessOneCommand` lee el opcode
+desde `[ECX+0x14]`. Detalle en `docs/evidence/scm_bridge.md`. Falta todavía probar un opcode
+real en partida antes de migrar nativas.
 
 **Entregable pendiente**: `create_actor`, `delete_actor`, `spawn_vehicle(model,x,y,z)`,
 `give_weapon` y `show_message` funcionando vía opcode. El entregable ya completado es
@@ -212,3 +215,4 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 |---|---|
 | 2026-11-29 | Creación de `PROGRESS.md`; sincronización de `README.md` y `docs/natives.toml` con el código (`5e9644d`); `BASE-PARA-PROGRAMAR/` excluido de Git. |
 | 2026-11-29 | Fase 3.6: `src/script/opcodes.rs` (1475 IDs), `src/script/scm.rs` (builder + layout + 7 tests), `docs/evidence/scm_bridge.md`; `cargo test` habilitado en `no_std`; porcentaje revisado a ≈28 %. |
+| 2026-11-29 | Verificación en `D:\Grand Theft Auto San Andreas\gta_sa.exe`: SHA-256 idéntico al objetivo; `Init` (trampolino → `0x15626B0`) y `ProcessOneCommand` confirmados por bytes y xrefs. Despliegue de `rustymod.asi` y scripts `PRUEBA-RustyScript.rscript` / `LEEME-PRUEBAS.txt` en esa instalación. |
