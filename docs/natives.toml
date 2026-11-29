@@ -1,14 +1,34 @@
 # natives.toml — Catálogo de funciones nativas para RustyScript
-# Versión: GTA San Andreas 1.0 US
+# Versión del juego: GTA San Andreas 1.0 US
 # SHA-256: F01A00CE950FA40CA1ED59DF0E789848C6EDCF6405456274965885D0929343AC
+# Sincronizado con: src/script/compiler.rs (NativeFunc / NativeField), src/game.rs,
+#                   src/script/natives.rs y src/script/vm.rs
+# Referencia de ingeniería inversa: BASE-PARA-PROGRAMAR/ (plugin-sdk, NO versionado)
+#
+# Estado: 53 entradas en total
+#         33 activas (25 funciones + 8 campos de player)
+#         20 desactivadas: player.money (confianza MEDIA) + 19 planificadas/documentadas
 #
 # Campos:
-#   name        = nombre expuesto en el lenguaje
-#   address     = VA en el exe (funciones) o "direct_write" para globales
-#   confidence  = "high" | "medium" | "low"
-#   active      = true si se puede usar en scripts
-#   convention  = "cdecl" | "thiscall" | "direct_write" | "direct_read"
-#   evidence    = ruta al fichero de evidencia
+#   name         = nombre expuesto en el lenguaje .rscript
+#   address      = VA en el exe, "direct_write"/"direct_read" o "scm:0x...."
+#   convention   = "cdecl" | "thiscall" | "direct_write" | "direct_read"
+#                  | "vm_opcode" | "scm_handler"
+#   signature    = firma tal como la llama RustyScript (no la del juego cuando difiere)
+#   confidence   = "high" | "medium" | "low"
+#   active       = true si el compilador la acepta hoy
+#   evidence     = ficha en docs/evidence/
+#   sdk_ref      = fuente equivalente en plugin-sdk (archivo o Commands::NOMBRE)
+#   sdk_command  = opcode SCM del SDK (0x10000 + opcode) cuando existe
+#   tested       = confirmada en juego (false = implementada pero sin validar visual)
+#
+# Nota: las nativas activas se implementan hoy con llamadas directas a VAs verificadas.
+# El objetivo de la Fase 3.5/4 es migrarlas a un puente de comandos SCM seguro,
+# inspirado en shared/extensions/ScriptCommands.h del plugin-sdk. Ver PROGRESS.md.
+
+# ════════════════════════════════════════════════════════════════════════════
+# IMPLEMENTADAS / DECLARADAS (todas activas salvo player.money)
+# ════════════════════════════════════════════════════════════════════════════
 
 # ── Jugador ────────────────────────────────────────────────────────────────
 
@@ -17,9 +37,11 @@ name        = "player.health"
 address     = "direct_write"
 offset_chain= ["0xB74490", "+0x00", "+0x540"]
 type        = "f32"
+convention  = "direct_write"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/ped_offsets.md"
+sdk_ref     = "plugin_sa/game_sa/CPed.h (m_fHealth)"
 tested      = true
 test_result = "23.6 → 100.1 in-game confirmed"
 
@@ -28,9 +50,11 @@ name        = "player.max_health"
 address     = "direct_read"
 offset_chain= ["0xB74490", "+0x00", "+0x544"]
 type        = "f32"
+convention  = "direct_read"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/ped_offsets.md"
+sdk_ref     = "plugin_sa/game_sa/CPed.h (m_fMaxHealth)"
 tested      = true
 test_result = "100.1 read in-game"
 
@@ -39,9 +63,11 @@ name        = "player.armor"
 address     = "direct_write"
 offset_chain= ["0xB74490", "+0x00", "+0x548"]
 type        = "f32"
+convention  = "direct_write"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/ped_offsets.md"
+sdk_ref     = "plugin_sa/game_sa/CPed.h (m_fArmour)"
 tested      = true
 test_result = "0.0 → 100.0 in-game confirmed"
 
@@ -50,19 +76,24 @@ name        = "player.x"
 address     = "direct_read"
 offset_chain= ["0xB74490", "+0x00", "+0x44"]
 type        = "f32"
+convention  = "direct_read"
 confidence  = "high"
-active      = true   # solo lectura en scripts
+active      = true
 evidence    = "docs/evidence/ped_position.md"
+sdk_ref     = "plugin_sa/game_sa/CPed.h (m_vecPos)"
 tested      = false
+note        = "Solo lectura en v0.1."
 
 [[native]]
 name        = "player.y"
 address     = "direct_read"
 offset_chain= ["0xB74490", "+0x00", "+0x48"]
 type        = "f32"
+convention  = "direct_read"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/ped_position.md"
+sdk_ref     = "plugin_sa/game_sa/CPed.h (m_vecPos)"
 tested      = false
 
 [[native]]
@@ -70,57 +101,87 @@ name        = "player.z"
 address     = "direct_read"
 offset_chain= ["0xB74490", "+0x00", "+0x4C"]
 type        = "f32"
+convention  = "direct_read"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/ped_position.md"
+sdk_ref     = "plugin_sa/game_sa/CPed.h (m_vecPos)"
+tested      = false
+
+[[native]]
+name        = "player.wanted_level"
+address     = "0x00609310"
+convention  = "thiscall"
+signature   = "fn(this: *mut CPed, level: i32)"   # ECX = ped; RET 4 (callee limpia)
+read_chain  = ["0xB7CD98", "+0x00", "+0x480", "+0x00", "+0x2C"]
+type        = "int"
+clamp       = "0..6"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/wanted.md"
+sdk_ref     = "plugin_sa/game_sa/CWanted.h / CPed::SetWantedLevel"
+sdk_command = "0x1010D (SET_WANTED_LEVEL)"
+note        = "La escritura pasa por CWanted::SetWantedLevel (0x561870) para sincronizar caos y HUD. NUNCA escribir +0x2C directamente."
+tested      = false
+
+[[native]]
+name        = "player.max_wanted"
+address     = "0x00561270"
+convention  = "cdecl"
+signature   = "fn(level: i32)"
+read_chain  = ["0x8CDEE4"]
+type        = "int"
+clamp       = "0..6"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/wanted.md"
+sdk_ref     = "plugin_sa/game_sa/CWanted.h / SetMaximumWantedLevel"
+sdk_command = "0x101F0 (SET_MAX_WANTED_LEVEL)"
+note        = "VA corregida de 0x561E70 a 0x561270 en el commit 5e9644d."
 tested      = false
 
 [[native]]
 name        = "player.money"
 address     = "direct_write"
-offset_chain= ["0xB74490", "+0xB8"]
+offset_chain= ["0xB7CD98", "+0x00", "+0xB8"]
 type        = "i32"
+convention  = "direct_write"
 confidence  = "medium"
-active      = false   # desactivado hasta prueba en juego
-evidence    = "docs/evidence/player_money.md"
-tested      = false
-
-[[native]]
-name        = "player.wanted_level"
-address     = "0x00609F10"
-convention  = "thiscall"
-signature   = "fn(this: *mut CPed, level: i32)"
-read_chain  = ["0xB7CD98", "+0x00", "+0x480", "+0x00", "+0x2C"]
-type        = "u32"
-clamp       = "0..6"
-confidence  = "high"
 active      = false
-evidence    = "docs/evidence/wanted.md"
-note        = "No escribir +0x2C directamente: SetWantedLevel fija el caos (+0x00) y recalcula el nivel."
+evidence    = "docs/evidence/player_money.md"
+sdk_ref     = "plugin_sa/game_sa/CPlayerInfo.h (m_nMoney)"
+note        = "Declarado pero devuelve 0 / ignora escrituras hasta confirmar en juego (E01 en carga)."
 tested      = false
 
 # ── Pantalla ───────────────────────────────────────────────────────────────
 
 [[native]]
 name        = "show_help"
-address     = "0x588BE0"
+address     = "0x00588BE0"
 convention  = "cdecl"
 signature   = "fn(text: *const u8, quick: u8, permanent: u8, beep: u8)"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/set_help_message.md"
-tested      = false   # no crash, texto pendiente de confirmar visible
+sdk_ref     = "plugin_sa/game_sa/CHud.h / CHud::SetHelpMessage"
+sdk_command = "0x103E5 (PRINT_HELP)"
+note        = "RustyScript llama con (texto, 1, 0, 0); máximo 127 caracteres, convierte a CP1252."
+tested      = true
+test_result = "Confirmado en juego con F6/F7."
 
 [[native]]
 name        = "show_message"
-address     = "0x69F1E0"
+address     = "0x0069F1E0"
 convention  = "cdecl"
 signature   = "fn(text: *const u8, time_ms: u32, flags: u32, add_to_briefs: u32)"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/show_message_lifetime.md"
-note        = "No copia el texto: guarda el puntero en DAT_00C1A7F0. El mod usa un ring estático de 32x400 bytes."
+sdk_ref     = "plugin_sa/game_sa/CMessages.h / CMessages::AddMessageJumpQ"
+sdk_command = "0x100BC (PRINT_NOW)"
+note        = "El juego NO copia el texto: guarda el puntero en DAT_00C1A7F0. El mod usa un ring estático de 32x400 bytes. time_ms 0..65535."
 tested      = false
+test_result = "Sin crash; pendiente de confirmar que el texto se ve."
 
 # ── Mundo — tiempo y clima ─────────────────────────────────────────────────
 
@@ -128,103 +189,313 @@ tested      = false
 name        = "set_time"
 address     = "direct_write"
 globals     = ["hours:0xB70153:u8", "minutes:0xB70152:u8"]
+convention  = "direct_write"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/clock_weather.md"
+sdk_ref     = "plugin_sa/game_sa/CClock.h"
+sdk_command = "0x100C0 (SET_TIME_OF_DAY)"
+note        = "RustyScript clamp: hora 0..23, minuto 0..59."
 tested      = false
 
 [[native]]
-name        = "get_time"
+name        = "get_hour"
 address     = "direct_read"
-globals     = ["hours:0xB70153:u8", "minutes:0xB70152:u8"]
+globals     = ["hours:0xB70153:u8"]
+convention  = "direct_read"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/clock_weather.md"
+sdk_ref     = "plugin_sa/game_sa/CClock.h"
+tested      = false
+
+[[native]]
+name        = "get_minute"
+address     = "direct_read"
+globals     = ["minutes:0xB70152:u8"]
+convention  = "direct_read"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/clock_weather.md"
+sdk_ref     = "plugin_sa/game_sa/CClock.h"
 tested      = false
 
 [[native]]
 name        = "set_weather"
 address     = "direct_write"
 globals     = ["old:0xC81320:u16", "new:0xC81324:u16"]
+convention  = "direct_write"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/clock_weather.md"
+sdk_ref     = "plugin_sa/game_sa/CWeather.h"
+note        = "IDs: 0 soleado extremo, 1 soleado, 2 nublado, 3 lluvia, 4 tormenta, 9 niebla, 10 muy nublado, 11 desierto."
 tested      = false
 
-# ── Vehículos — spawn via stubs de cheats ─────────────────────────────────
+# ── Vehículos — stubs de trucos verificados ────────────────────────────────
 
 [[native]]
 name        = "spawn_rhino"
-address     = "0x43A4A0"
+address     = "0x0043A4A0"
 convention  = "cdecl"
-signature   = "fn()"   # stub: PUSH 432; CALL core; POP; RET
+signature   = "fn()"
 confidence  = "high"
-active      = true   # stub verificado en tabla de cheats
+active      = true
 evidence    = "docs/evidence/vehicle_cheat_stub.md"
+sdk_ref     = "plugin_sa/game_sa/CVehicle.h / Commands::CREATE_CAR"
+note        = "Stub PUSH 432; CALL core; POP; RET. Requiere jugador vivo (E13)."
 tested      = false
 
 [[native]]
 name        = "spawn_hydra"
-address     = "0x43A530"
+address     = "0x0043A530"
 convention  = "cdecl"
 signature   = "fn()"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/vehicle_cheat_stub.md"
+sdk_ref     = "Commands::CREATE_CAR"
+note        = "Modelo 520."
 tested      = false
 
 [[native]]
 name        = "spawn_hunter"
-address     = "0x43A550"
+address     = "0x0043A550"
 convention  = "cdecl"
 signature   = "fn()"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/vehicle_cheat_stub.md"
+sdk_ref     = "Commands::CREATE_CAR"
+note        = "Modelo 425."
 tested      = false
 
 [[native]]
 name        = "spawn_monster"
-address     = "0x43A4F0"
+address     = "0x0043A4F0"
 convention  = "cdecl"
 signature   = "fn()"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/vehicle_cheat_stub.md"
+sdk_ref     = "Commands::CREATE_CAR"
+note        = "Modelo 442."
 tested      = false
 
 [[native]]
 name        = "spawn_hotring"
-address     = "0x43A4D0"
+address     = "0x0043A4D0"
 convention  = "cdecl"
 signature   = "fn()"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/vehicle_cheat_stub.md"
+sdk_ref     = "Commands::CREATE_CAR"
+note        = "Modelo 502."
 tested      = false
 
-# ── Armas — pendiente ─────────────────────────────────────────────────────
+[[native]]
+name        = "spawn_stretch"
+address     = "0x0043A500"
+convention  = "cdecl"
+signature   = "fn()"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/vehicle_cheat_stub.md"
+sdk_ref     = "Commands::CREATE_CAR"
+note        = "Modelo 409."
+tested      = false
 
-# give_weapon: función no verificada en este binario.
-# CPed::AddWeapon @ 0x4474A0 (plugin-sdk) es interior de código (0 callers).
-# Estado: BAJA confianza — no se incluye hasta análisis con Ghidra.
+[[native]]
+name        = "spawn_caddy"
+address     = "0x0043A520"
+convention  = "cdecl"
+signature   = "fn()"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/vehicle_cheat_stub.md"
+sdk_ref     = "Commands::CREATE_CAR"
+note        = "Modelo 457."
+tested      = false
 
-# ═══════════════════════════════════════════════════════════════════════════
-# Investigado en binario, NO implementado todavía (active = false).
-# Cada entrada remite a su ficha de evidencia con firma, xrefs y secuencia.
-# ═══════════════════════════════════════════════════════════════════════════
+# ── Control ────────────────────────────────────────────────────────────────
+
+[[native]]
+name        = "wait"
+address     = "vm:Opcode::Wait"
+convention  = "vm_opcode"
+signature   = "fn(ms: int)"
+confidence  = "high"
+active      = true
+evidence    = "docs/rustyscript-spec.md §8"
+sdk_ref     = "shared/extensions/ScriptCommands.h"
+sdk_command = "0x10001 (WAIT)"
+note        = "No llama al juego: cede el frame en la VM de RustyScript. Extensión no reflejada aún en la spec v0.1."
+tested      = false
+
+# ── Blips del radar ────────────────────────────────────────────────────────
+
+[[native]]
+name        = "add_blip"
+address     = "0x00583820"
+convention  = "cdecl"
+signature   = "fn(kind: u8, x: f32, y: f32, z: f32, arg5: u32, display: u8, name: *const u8) -> i32"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/blips.md"
+sdk_ref     = "plugin_sa/game_sa/CRadar.h / CRadar::SetCoordBlip"
+sdk_command = "0x1018A (ADD_BLIP_FOR_COORD)"
+note        = "RustyScript usa tipo 4, display 3 y aplica escala 3 (0x583CC0). Devuelve -1 si no hay slot libre (175 slots)."
+tested      = false
+
+[[native]]
+name        = "add_blip_sprite"
+address     = "0x00583820"
+convention  = "cdecl"
+signature   = "fn(x: f32, y: f32, z: f32, sprite: int) -> i32"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/blips.md"
+sdk_ref     = "plugin_sa/game_sa/CRadar.h / CRadar::SetBlipSprite"
+sdk_command = "0x102A8 (ADD_BLIP_FOR_COORD con sprite)"
+note        = "SetCoordBlip + SetBlipSprite; sprite clampado a 0..63."
+tested      = false
+
+[[native]]
+name        = "set_blip_colour"
+address     = "0x00583AB0"
+convention  = "cdecl"
+signature   = "fn(blip: i32, colour: u32)"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/blips.md"
+sdk_ref     = "plugin_sa/game_sa/CRadar.h / CRadar::ChangeBlipColour"
+note        = "Colores: 0 rojo, 1 verde, 2 azul, 3 blanco, 4 amarillo, 7 amenaza, 8 destino. Handle -1 se ignora."
+tested      = false
+
+[[native]]
+name        = "set_blip_scale"
+address     = "0x00583CC0"
+convention  = "cdecl"
+signature   = "fn(blip: i32, size: u32)"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/blips.md"
+sdk_ref     = "plugin_sa/game_sa/CRadar.h / CRadar::ChangeBlipScale"
+tested      = false
+
+[[native]]
+name        = "set_blip_sprite"
+address     = "0x00583D70"
+convention  = "cdecl"
+signature   = "fn(blip: i32, sprite: u8)"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/blips.md"
+sdk_ref     = "plugin_sa/game_sa/CRadar.h / CRadar::SetBlipSprite"
+note        = "Sprite válido 1..63 (0 = sin icono); RustyScript clamp a 0..63."
+tested      = false
+
+[[native]]
+name        = "set_blip_display"
+address     = "0x00583D20"
+convention  = "cdecl"
+signature   = "fn(blip: i32, display: u32)"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/blips.md"
+sdk_ref     = "plugin_sa/game_sa/CRadar.h / CRadar::ChangeBlipDisplay"
+note        = "0 ninguno, 1 marcador, 2 icono, 3 ambos."
+tested      = false
+
+[[native]]
+name        = "remove_blip"
+address     = "0x00587CE0"
+convention  = "cdecl"
+signature   = "fn(blip: i32)"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/blips.md"
+sdk_ref     = "plugin_sa/game_sa/CRadar.h / CRadar::ClearBlip"
+sdk_command = "0x10164 (REMOVE_BLIP)"
+note        = "ClearBlip valida el handle antes de escribir; no crashea con handle inválido."
+tested      = false
+
+# ── Nivel de búsqueda (wanted) ─────────────────────────────────────────────
+
+[[native]]
+name        = "set_wanted"
+address     = "0x00561870"
+convention  = "thiscall"
+signature   = "fn(this: *mut CWanted, level: i32)"   # ECX = CWanted*; RET 4
+clamp       = "0..6"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/wanted.md"
+sdk_ref     = "plugin_sa/game_sa/CWanted.h / CWanted::SetWantedLevel"
+sdk_command = "0x1010D (SET_WANTED_LEVEL)"
+note        = "Cadena: *(0xB7CD98+0) → ped → +0x480 → * → CWanted*. VA corregida de 0x562470 a 0x561870 (commit 5e9644d)."
+tested      = false
+
+[[native]]
+name        = "clear_wanted"
+address     = "0x00561870"
+convention  = "thiscall"
+signature   = "fn(this: *mut CWanted, level: i32)"   # alias de set_wanted(0)
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/wanted.md"
+sdk_ref     = "plugin_sa/game_sa/CWanted.h / CPed::SetWantedLevel"
+sdk_command = "0x10110 (CLEAR_WANTED_LEVEL)"
+note        = "Llama a SetWantedLevel con level = 0; usa la ruta correcta (no escritura directa)."
+tested      = false
+
+[[native]]
+name        = "set_max_wanted"
+address     = "0x00561270"
+convention  = "cdecl"
+signature   = "fn(level: i32)"
+clamp       = "0..6"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/wanted.md"
+sdk_ref     = "plugin_sa/game_sa/CWanted.h / SetMaximumWantedLevel"
+sdk_command = "0x101F0 (SET_MAX_WANTED_LEVEL)"
+note        = "Escribe 0x8CDEE4 y 0x8CDEE8; valores > 6 se ignoran."
+tested      = false
+
+# ── Efectos 3D ─────────────────────────────────────────────────────────────
+
+[[native]]
+name        = "draw_corona"
+address     = "0x006FC580"
+convention  = "cdecl"
+signature   = "fn(id: u32, attach: *mut CEntity, r: u8, g: u8, b: u8, a: u8, pos: *const CVector, radius: f32, far_clip: f32, kind: u8, ...)"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/markers.md"
+sdk_ref     = "plugin_sa/game_sa/CCoronas.h / CCoronas::RegisterCorona"
+sdk_command = "0x104D5 (DRAW_CORONA)"
+note        = "Variante por tipo (0 DEFAULT). 64 slots en 0xC3E058. Debe llamarse cada frame; el id se mantiene estable (0x1000) para reutilizar el slot. RGB clampado a 0..255."
+tested      = false
+
+# ════════════════════════════════════════════════════════════════════════════
+# PLANIFICADAS (active = false) — investigadas en binario, con equivalente SDK
+# ════════════════════════════════════════════════════════════════════════════
 
 # ── Actores (peds) ─────────────────────────────────────────────────────────
 
 [[native]]
 name        = "request_model"
-address     = "0x4087E0"
+address     = "0x004087E0"
 convention  = "cdecl"
 signature   = "fn(model: i32, flags: u32)"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/actors.md"
-note        = "Opcode 0x0247 usa flags 0xC. Hace falta antes de create_actor."
+sdk_ref     = "plugin_sa/game_sa/CModelInfo.h / Commands::LOAD_MODEL"
+sdk_command = "0x10247"
+note        = "Opcode 0x0247 usa flags 0xC. Requerido antes de create_actor."
 tested      = false
 
 [[native]]
@@ -235,16 +506,20 @@ stride      = "0x14"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/actors.md"
-note        = "Opcode 0x0248: [0x8E4CD0 + modelo*0x14] == 1"
+sdk_ref     = "Commands::HAS_MODEL_LOADED"
+sdk_command = "0x10248"
+note        = "[0x8E4CD0 + modelo*0x14] == 1."
 tested      = false
 
 [[native]]
 name        = "load_all_models"
-address     = "0x0249"
-convention  = "scm_opcode"
+address     = "scm:0x0249"
+convention  = "scm_handler"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/actors.md"
+sdk_ref     = "shared/extensions/ScriptCommands.h"
+sdk_command = "0x10249"
 tested      = false
 
 [[native]]
@@ -255,18 +530,22 @@ signature   = "fn(ped_type: i32, model: i32, x: f32, y: f32, z: f32) -> handle"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/actors.md"
-note        = "Caso 0x36 del bloque 100. Ctor según pedType; tarea standstill; SetCreatedBy(2); z += 1.0f."
+sdk_ref     = "plugin_sa/game_sa/CPools.h / Commands::CREATE_CHAR"
+sdk_command = "0x1009A"
+note        = "Caso 0x36 del bloque 100. Ctor según pedType, tarea standstill, SetCreatedBy(2), z += 1.0f. Requiere handles opacos en el lenguaje."
 tested      = false
 
 [[native]]
 name        = "delete_actor"
-address     = "0x486240"
+address     = "0x00486240"
 convention  = "thiscall"
 signature   = "fn(ped: *mut CPed)"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/actors.md"
-note        = "Opcode 0x009B. El handle queda inválido tras borrar."
+sdk_ref     = "Commands::DELETE_CHAR"
+sdk_command = "0x1009B"
+note        = "El handle queda inválido tras borrar."
 tested      = false
 
 [[native]]
@@ -277,62 +556,72 @@ signature   = "fn(handle: i32) -> (f32, f32, f32)"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/actors.md"
+sdk_ref     = "Commands::GET_CHAR_COORDINATES"
+sdk_command = "0x100A0"
 tested      = false
 
 [[native]]
 name        = "set_actor_coords"
-address     = "0x464DC0"
+address     = "0x00464DC0"
 convention  = "cdecl"
 signature   = "fn(ped: *mut CPed, x: f32, y: f32, z: f32, arg4: u8, arg5: u8)"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/actors.md"
-note        = "Opcode 0x00A1."
+sdk_ref     = "Commands::SET_CHAR_COORDINATES"
+sdk_command = "0x100A1"
 tested      = false
 
 [[native]]
 name        = "ped_handle_to_ptr"
-address     = "0x54FF90"
+address     = "0x0054FF90"
 convention  = "cdecl"
 signature   = "fn(handle: i32) -> *mut CPed"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/actors.md"
-note        = "CPools::GetPed. Handle = (índice<<8)|contador; devuelve 0 si es inválido."
+sdk_ref     = "plugin_sa/game_sa/CPools.h / CPools::GetPed"
+note        = "Handle = (índice<<8)|contador; devuelve 0 si es inválido. Solo para uso interno del puente, nunca exponer al script."
 tested      = false
 
 [[native]]
 name        = "ped_ptr_to_handle"
-address     = "0x54FF60"
+address     = "0x0054FF60"
 convention  = "cdecl"
 signature   = "fn(ped: *const CPed) -> i32"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/actors.md"
-tested      = false
-
-# ── Blips del radar ────────────────────────────────────────────────────────
-
-[[native]]
-name        = "add_blip_coord"
-address     = "0x583820"
-convention  = "cdecl"
-signature   = "fn(kind: u8, x: f32, y: f32, z: f32, arg5: u32, display: u8, name: *const u8) -> i32"
-confidence  = "high"
-active      = false
-evidence    = "docs/evidence/blips.md"
-note        = "CRadar::SetCoordBlip. Fuerza color 8, escala 1; 175 slots."
+sdk_ref     = "plugin_sa/game_sa/CPools.h / CPools::GetPedRef"
 tested      = false
 
 [[native]]
-name        = "add_blip_sprite"
-address     = "scm:0x02A8"
+name        = "spawn_vehicle"
+address     = "scm:0x00A5"
 convention  = "scm_handler"
-signature   = "fn(x: f32, y: f32, z: f32, sprite: i32) -> i32"
+signature   = "fn(model: i32, x: f32, y: f32, z: f32) -> handle"
 confidence  = "high"
 active      = false
-evidence    = "docs/evidence/blips.md"
+evidence    = "docs/evidence/vehicle_cheat_stub.md"
+sdk_ref     = "plugin_sa/game_sa/CVehicle.h / Commands::CREATE_CAR"
+sdk_command = "0x100A5"
+note        = "Sustituye a los spawns por truco: modelo arbitrario y posición. Requiere request_model + handles."
 tested      = false
+
+[[native]]
+name        = "give_weapon"
+address     = "0x004474A0"
+convention  = "thiscall"
+signature   = "fn(ped: *mut CPed, weapon: i32, ammo: i32)"
+confidence  = "low"
+active      = false
+evidence    = "docs/evidence/actors.md"
+sdk_ref     = "plugin_sa/game_sa/CPed.h / Commands::GIVE_WEAPON_TO_CHAR"
+sdk_command = "0x101B2"
+note        = "CPed::AddWeapon es código interno (0 callers) según el SDK. Preferir el opcode 0x01B2 vía puente SCM antes que esta VA."
+tested      = false
+
+# ── Blips avanzados y marcadores ───────────────────────────────────────────
 
 [[native]]
 name        = "add_blip_contact"
@@ -342,71 +631,22 @@ signature   = "fn(x: f32, y: f32, z: f32, sprite: i32) -> i32"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/blips.md"
+sdk_ref     = "plugin_sa/game_sa/CRadar.h"
+sdk_command = "0x102A7"
 tested      = false
 
 [[native]]
 name        = "add_blip_entity"
-address     = "0x5839A0"
+address     = "0x005839A0"
 convention  = "cdecl"
 signature   = "fn(kind: i32, entity: u32, arg3: u32, display: u8) -> i32"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/blips.md"
+sdk_ref     = "plugin_sa/game_sa/CRadar.h / CRadar::SetEntityBlip"
+sdk_command = "0x10186 / 0x10187"
 note        = "Color forzado: 7 para coche/ped, 1 para el resto."
 tested      = false
-
-[[native]]
-name        = "set_blip_colour"
-address     = "0x583AB0"
-convention  = "cdecl"
-signature   = "fn(blip: i32, colour: u32)"
-confidence  = "high"
-active      = false
-evidence    = "docs/evidence/blips.md"
-tested      = false
-
-[[native]]
-name        = "set_blip_scale"
-address     = "0x583CC0"
-convention  = "cdecl"
-signature   = "fn(blip: i32, size: u16)"
-confidence  = "high"
-active      = false
-evidence    = "docs/evidence/blips.md"
-tested      = false
-
-[[native]]
-name        = "set_blip_sprite"
-address     = "0x583D70"
-convention  = "cdecl"
-signature   = "fn(blip: i32, sprite: u8)"
-confidence  = "high"
-active      = false
-evidence    = "docs/evidence/blips.md"
-note        = "Válido 1..63."
-tested      = false
-
-[[native]]
-name        = "set_blip_display"
-address     = "0x583D20"
-convention  = "cdecl"
-signature   = "fn(blip: i32, display: u32)"
-confidence  = "high"
-active      = false
-evidence    = "docs/evidence/blips.md"
-tested      = false
-
-[[native]]
-name        = "remove_blip"
-address     = "0x587CE0"
-convention  = "cdecl"
-signature   = "fn(blip: i32)"
-confidence  = "high"
-active      = false
-evidence    = "docs/evidence/blips.md"
-tested      = false
-
-# ── Marcadores y coronas ───────────────────────────────────────────────────
 
 [[native]]
 name        = "marker_icon"
@@ -416,7 +656,8 @@ signature   = "fn(x: f32, y: f32, z: f32, sprite: i32) -> i32"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/markers.md"
-note        = "SetShortRangeCoordBlip(4,…) + SetBlipSprite. Es un blip, no geometría."
+sdk_ref     = "plugin_sa/game_sa/CRadar.h / Commands::SET_BLIP_AS_SHORT_RANGE"
+note        = "SetShortRangeCoordBlip(4,…) + SetBlipSprite: es un blip, no geometría."
 tested      = false
 
 [[native]]
@@ -427,63 +668,35 @@ signature   = "fn(x: f32, y: f32, z: f32, sprite: i32) -> i32"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/markers.md"
+sdk_ref     = "plugin_sa/game_sa/CRadar.h"
 note        = "Tipo 5 (contact point). La tabla pública de opcodes lo documenta como <int,flt,flt,flt>: probar en juego."
 tested      = false
 
 [[native]]
-name        = "corona_register"
-address     = "0x6FC580"
-convention  = "cdecl"
-signature   = "fn(id: u32, attach: *mut CEntity, r: u8, g: u8, b: u8, a: u8, pos: *const CVector, radius: f32, far_clip: f32, kind: u8, flare: u8, reflection: u8, obstacles: u8, unused: i32, angle: f32, long_distance: u8, near_clip: f32, fade_state: u8, fade_speed: f32, from_below: u8, reflection_delay: u8)"
-confidence  = "high"
-active      = false
-evidence    = "docs/evidence/markers.md"
-note        = "Valida kind contra gpCoronaTexture (0xC3E000) SIN comprobar rango: usar 0..8. 64 slots."
-tested      = false
-
-[[native]]
 name        = "corona_register_texture"
-address     = "0x6FC180"
+address     = "0x006FC180"
 convention  = "cdecl"
-signature   = "fn(id: u32, attach: *mut CEntity, r: u8, g: u8, b: u8, a: u8, pos: *const CVector, radius: f32, far_clip: f32, texture: *mut RwTexture, flare: u8, reflection: u8, obstacles: u8, unused: i32, angle: f32, long_distance: u8, near_clip: f32, fade_state: u8, fade_speed: f32, from_below: u8, reflection_delay: u8)"
+signature   = "fn(id: u32, attach: *mut CEntity, r: u8, g: u8, b: u8, a: u8, pos: *const CVector, radius: f32, far_clip: f32, texture: *mut RwTexture, ...)"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/markers.md"
+sdk_ref     = "plugin_sa/game_sa/CCoronas.h / CCoronas::RegisterCorona (RwTexture)"
+note        = "Variante con textura RenderWare; requiere puntero a RwTexture, por ahora fuera del modelo seguro del lenguaje."
 tested      = false
 
-# ── Nivel de búsqueda (wanted) ─────────────────────────────────────────────
+# ── Wanted avanzado ────────────────────────────────────────────────────────
 
 [[native]]
 name        = "player.wanted_no_drop"
-address     = "0x00609F30"
+address     = "0x00561970"
 convention  = "thiscall"
-signature   = "fn(this: *mut CPed, level: i32)"
+signature   = "fn(this: *mut CWanted, level: i32)"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/wanted.md"
-note        = "Opcode 0x010E: solo sube el nivel."
-tested      = false
-
-[[native]]
-name        = "player.clear_wanted"
-address     = "0x00609F10"
-convention  = "thiscall"
-signature   = "fn(this: *mut CPed, level: i32)"
-confidence  = "high"
-active      = false
-evidence    = "docs/evidence/wanted.md"
-note        = "Opcode 0x0110 llama con level = 0."
-tested      = false
-
-[[native]]
-name        = "player.max_wanted"
-address     = "0x00561E70"
-convention  = "cdecl"
-signature   = "fn(level: i32)"
-confidence  = "high"
-active      = false
-evidence    = "docs/evidence/wanted.md"
-note        = "Escribe 0x8CDEE4 y 0x8CDEE8; >6 se ignora. Lectura: 0x8CDEE4:u32."
+sdk_ref     = "plugin_sa/game_sa/CWanted.h / CWanted::SetWantedLevelNoDrop"
+sdk_command = "0x1010E"
+note        = "Solo sube el nivel; VA corregida de 0x562570 a 0x561970 (commit 5e9644d)."
 tested      = false
 
 [[native]]
@@ -491,10 +704,13 @@ name        = "player.wanted_multiplier"
 address     = "direct_write"
 offset_chain= ["0xB7CD98", "+0x04", "+0x00", "+0x14"]
 type        = "f32"
+convention  = "direct_write"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/wanted.md"
-note        = "CWanted::m_fMultiplier. Opcode 0x03C7 usa el jugador en foco (0xB7CD74)."
+sdk_ref     = "plugin_sa/game_sa/CWanted.h (m_fMultiplier)"
+sdk_command = "0x103C7"
+note        = "El opcode 0x03C7 usa el jugador en foco (0xB7CD74)."
 tested      = false
 
 [[native]]
@@ -505,5 +721,6 @@ signature   = "fn(player_index: i32) -> *mut CWanted"
 confidence  = "high"
 active      = false
 evidence    = "docs/evidence/wanted.md"
+sdk_ref     = "plugin_sa/game_sa/CWanted.h / CWanted::IsWantedLevelGreater"
 note        = "Comparar nivel < CWanted->m_nWantedLevel (+0x2C). Índices <0 usan PlayerInFocus."
 tested      = false

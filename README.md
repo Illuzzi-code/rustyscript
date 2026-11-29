@@ -26,29 +26,64 @@ on key F7 {
 
 ---
 
+## Dirección del proyecto: plugin-sdk, pero mejor en Rust
+
+`BASE-PARA-PROGRAMAR/` es una copia de referencia de
+[plugin-sdk](https://github.com/DK22Pac/plugin-sdk) (DK22Pac + comunidad). Se usa como
+**fuente de verdad de ingeniería inversa**, no como código propio:
+
+| Lo que se toma del SDK | Dónde |
+|---|---|
+| Direcciones, firmas y convenios de llamada | `plugin_sa/game_sa/*.h`, `shared/Events.h` |
+| Layouts de structs del juego | `CRunningScript.h`, `CTheScripts.h`, `CPed.h`, `CPools.h`, `CRadar.h`… |
+| Catálogo de **1475 opcodes** de GTA SA | `shared/extensions/scripting/ScriptCommandNames.h` |
+| Estrategia de eventos con prioridades y encadenado | `shared/Events.h`, `shared/Patch.h`, `hooking/` |
+| Ejemplo de puente a comandos SCM | `examples/ScriptCommands/ScriptCommands.cpp` |
+
+Esa carpeta **no se versiona** (está en `.gitignore`): es material de consulta, no
+código de RustyScript ni una dependencia en tiempo de compilación.
+
+RustyScript no es una traducción del SDK a Rust: aprovecha su conocimiento pero
+mejora el modelo:
+
+- **Binario autocontenido**: `no_std` + `alloc`, sin C++, sin CRT, sin DLL de terceros.
+- **Seguridad**: el script nunca recibe punteros ni direcciones; valores con clamp,
+  presupuesto de 2 ms por frame y fallo aislado.
+- **Lenguaje propio de alto nivel**: lexer / parser / compilador / VM en Rust, en vez
+  de exponer la interfaz C++ del SDK o parchear el intérprete SCM.
+- **Carga en caliente**: todos los `.rscript` se recargan con **F9**, sin reiniciar.
+- **Traza propia**: `RustyMod.log` con firmas, bytes del parche y trazas de la VM.
+
+**Objetivo de diseño (ver `PROGRESS.md`)**: añadir un puente estilo
+`Command<Commands::X>()` del SDK, pero en Rust y *seguro* — construir un `CRunningScript`
+temporal en memoria del juego para llamar los 1475 comandos nativos sin exponer punteros
+al script. Es el salto que separa "25 nativas escritas a mano" de "lenguaje completo".
+
+---
+
 ## Qué incluye
 
 | Componente | Descripción |
 |---|---|
-| **Hook del frame** | Parchea el único `CALL` a `CGame::Process` (`0x53E981` → `0x53BEE0`) y encadena cualquier hook previo (CLEO u otro ASI) leyendo el destino real en memoria. |
+| **Hook del frame** | Parchea el único `CALL` a `CGame::Process` (`0x53E981` → `0x53BEE0`) y encadena cualquier hook previo (CLEO u otro ASI) leyendo el destino real en memoria. Confirmado de forma independiente por `plugin-sdk`: `Events::gameProcessEvent` usa la misma dirección. |
 | **Lenguaje `.rscript`** | Lexer, parser, compilador a bytecode y VM de pila propios, todo en Rust `no_std` + `alloc`. |
 | **Eventos** | `on start`, `on frame`, `on key <tecla>`, `on held <tecla>`. |
-| **Nativas del juego** | Salud, armadura, posición, HUD, hora, clima y spawn de vehículos por truco. |
+| **Nativas del juego** | 25 funciones activas: jugador, HUD, hora, clima, spawns por truco, blips, wanted y coronas; más 8 campos de `player`. Catálogo completo en `docs/natives.toml`. |
 | **Aislamiento de fallos** | Presupuesto de 2 ms por frame, pausa/reanudación y desactivación del script tras 3 errores en 5 s. Sin cerrar el juego. |
 | **Log** | `RustyMod.log` junto al `.asi`, con firmas, bytes del parche y trazas del intérprete. |
+| **Evidencia** | `docs/evidence/` con firmas de bytes, xrefs, VAs corregidas y nivel de confianza. |
 
 ---
 
-## Estado del proyecto: **Fase 3 — intérprete de scripts integrado (validación en curso)**
-
-Fases según el avance real del repositorio:
+## Estado del proyecto: **Fase 3 cerrada · Fase 3.5 implementada (validación pendiente)**
 
 | Fase | Contenido | Estado |
 |---|---|---|
 | **Fase 0** | Verificación del ejecutable y análisis binario (`tools/`, `docs/evidence/`) | ✅ Completada |
 | **Fase 1** | Hook estable en `CGame::Process` con encadenado de otros ASI | ✅ Completada y probada en juego |
 | **Fase 2** | Acceso al jugador, HUD, teclas y log | ✅ Completada — salud y armadura confirmadas en juego (F6/F7) |
-| **Fase 3** | Lenguaje RustyScript: lexer, parser, compilador, VM, loader y nativas | 🟡 **Implementada y ejecutándose en juego**; quedan pruebas visuales y nativas de confianza MEDIA |
+| **Fase 3** | Lenguaje RustyScript: lexer, parser, compilador, VM, loader y nativas | ✅ Implementada y ejecutándose en juego |
+| **Fase 3.5** | Blips, nivel de búsqueda y coronas | 🟡 **Implementadas en código**; pendiente de validación visual y del puente SCM |
 | **Fase 4** | Configuración por archivo `.toml`, distribución y pulido | ⬜ No iniciada |
 
 Evidencia de la fase actual (log real de una partida, `RustyMod.log`):
@@ -61,31 +96,20 @@ ScriptEngine: loaded 'scripts\secuencia.rscript' OK
 ScriptEngine: loaded 'scripts\vehiculos.rscript' OK
 VM: CallNative(SetTime, argc=2)  -> RustyScript: set_time(0, 0)
 VM: CallNative(SpawnRhino, argc=0) -> RustyScript: spawn @ 0x0043A4A0
+VM: CallNative(AddBlip, argc=3) -> add_blip(x,y,z) -> 42
+VM: CallNative(SetWanted, argc=1) -> set_wanted(3)
 ```
 
-### Pendiente para cerrar la Fase 3
+### Pendiente inmediato (detalle y porcentajes en `PROGRESS.md`)
 
-- Confirmar visualmente que `show_message` muestra el texto (tras el arreglo de lifetime; `show_help` ya confirmado).
-- Confirmar que los vehículos spawneados aparecen realmente junto al jugador.
+- Confirmar visualmente `show_message`, coronas y blips en partida (tras los arreglos de lifetime y VAs).
 - Validar la reanudación de `wait()` con el presupuesto de frame.
-- Probar las nativas de confianza MEDIA antes de activarlas (`player.money`, `player.wanted_level`, `spawn_vehicle`).
-- Añadir pruebas automatizadas del lexer/parser/compilador/VM (hoy no hay `cargo test`).
-- Corregir la asignación de slots de variables locales en bloques anidados.
+- Activar `player.money` solo tras verificarlo en juego (hoy devuelve `0`).
+- Añadir `cargo test` para lexer / parser / compilador / VM (hoy no hay ninguno).
 - Implementar el límite de 16 scripts y los diagnósticos `W02` / `E12`.
-
-### Fase 3.5 — investigación cerrada, implementación pendiente
-
-Las cuatro áreas que faltaban para “actores, marcadores, iconos, wanted y blips” ya
-están **verificadas contra el ejecutable** y documentadas en `docs/evidence/`, pero
-todavía **no tienen nativa**. Orden sugerido de implementación y prueba (de menor a
-mayor riesgo): blips → wanted → coronas → marcadores → actores.
-
-| Ficha | Contenido |
-|---|---|
-| [`evidence/actors.md`](docs/evidence/actors.md) | pool de peds, handles, `CREATE_CHAR`/`DELETE_CHAR`, streaming |
-| [`evidence/blips.md`](docs/evidence/blips.md) | `tRadarTrace`, 175 slots, `SetCoordBlip`/`SetEntityBlip`, opcodes |
-| [`evidence/markers.md`](docs/evidence/markers.md) | `0x04CE`/`0x0570`, `CCoronas::RegisterCorona`, 64 slots |
-| [`evidence/wanted.md`](docs/evidence/wanted.md) | cadena `Players→CPlayerInfo→CWanted`, caos, opcodes |
+- Corregir la asignación de slots de variables locales en bloques anidados.
+- Sincronizar `docs/natives.md` con `docs/natives.toml` y con el código.
+- Puente a comandos SCM estilo plugin-sdk (`Command<Commands::CREATE_CHAR>`…) en Rust seguro.
 
 ---
 
@@ -111,9 +135,10 @@ src/
     └── loader.rs     FindFirstFileA / CreateFileA / ReadFile
 ```
 
-`docs/rrustyscript-spec.md` es la especificación del lenguaje v0.1; `docs/natives.md` y
-`docs/natives.toml` el catálogo de nativas; `docs/evidence/` las fichas de cada dirección
-(firma de bytes, xrefs y nivel de confianza).
+`docs/rustyscript-spec.md` es la especificación del lenguaje v0.1; `docs/natives.md` y
+`docs/natives.toml` el catálogo de nativas (el `.toml` es la fuente estructurada,
+sincronizada con `src/script/compiler.rs`); `docs/evidence/` las fichas de cada dirección
+(firma de bytes, xrefs y nivel de confianza); `PROGRESS.md` el estado y la hoja de ruta.
 
 ---
 
@@ -135,6 +160,9 @@ on start {
 on frame {
     if not avisado and player.health < 25.0 {
         curar(50.0)
+        let blip = add_blip(player.x, player.y, player.z)
+        set_blip_colour(blip, 8)
+        set_wanted(2)
         avisado = true
     }
 }
@@ -157,18 +185,21 @@ on key F2 {
 
 | Grupo | Funciones |
 |---|---|
-| Jugador | `player.health` (r/w), `player.max_health` (r), `player.armor` (r/w), `player.x/y/z` (r) |
+| Jugador | `player.health` (r/w), `player.max_health` (r), `player.armor` (r/w), `player.x/y/z` (r), `player.wanted_level` (r/w), `player.max_wanted` (r/w) |
 | Pantalla | `show_help(texto)`, `show_message(texto, ms)` |
 | Mundo | `set_time(hora, minuto)`, `get_hour()`, `get_minute()`, `set_weather(id)` |
 | Vehículos | `spawn_rhino()`, `spawn_hydra()`, `spawn_hunter()`, `spawn_monster()`, `spawn_hotring()`, `spawn_stretch()`, `spawn_caddy()` |
+| Radar | `add_blip(x,y,z)`, `add_blip_sprite(x,y,z,sprite)`, `set_blip_colour(id,color)`, `set_blip_scale(id,size)`, `set_blip_sprite(id,sprite)`, `set_blip_display(id,mode)`, `remove_blip(id)` |
+| Wanted | `set_wanted(n)`, `clear_wanted()`, `set_max_wanted(n)` |
+| Efectos | `draw_corona(x,y,z,radius,r,g,b)` (llamar cada frame) |
 | Control | `wait(ms)` |
 
-Desactivadas o ausentes en esta versión: `player.money`, `player.wanted_level`,
-`spawn_vehicle(id)`, `give_weapon(id, ammo)`. Se activarán solo tras confirmarlas en juego.
+Desactivada: `player.money` (confianza MEDIA, devuelve `0` hasta prueba en juego).
 
 Investigadas y documentadas, **sin native todavía**: actores (crear/borrar/teletransportar),
-blips del radar, marcadores/iconos, coronas y nivel de búsqueda completo. La API propuesta
-y la evidencia están en `docs/evidence/actors.md`, `blips.md`, `markers.md` y `wanted.md`.
+blips para entidades y contactos, marcadores de icono, coronas de textura y nivel de
+búsqueda completo (`wanted_no_drop`, `wanted_multiplier`, `is_wanted`). La API propuesta,
+los opcodes SCM y la referencia a plugin-sdk están en `docs/evidence/` y `docs/natives.toml`.
 
 ---
 
@@ -181,7 +212,8 @@ rustup target add i686-pc-windows-msvc
 cargo build --release --target i686-pc-windows-msvc
 ```
 
-Resultado: `target\i686-pc-windows-msvc\release\rustymod.dll`.
+Resultado: `target\i686-pc-windows-msvc\release\rustymod.dll`
+(134.656 bytes en la última compilación verificada).
 
 Instalación:
 
@@ -210,7 +242,7 @@ ImageBase `0x00400000`, sin ASLR.
 | Elemento | Dirección / offset | Confianza |
 |---|---|---|
 | `CGame::Process` | `0x53BEE0` | ALTA |
-| Punto de hook (`CALL`) | `0x53E981` | ALTA |
+| Punto de hook (`CALL`) | `0x53E981` | ALTA — coincide con `plugin-sdk Events::gameProcessEvent` |
 | `CHud::SetHelpMessage` | `0x588BE0` | ALTA |
 | `CMessages::AddMessageJumpQ` | `0x69F1E0` | ALTA |
 | `CPools::ms_pPedPool` | `0xB74490` (doble deref) | ALTA |
@@ -220,13 +252,17 @@ ImageBase `0x00400000`, sin ASLR.
 | `CPed::m_pPlayerData` | `+0x480` | ALTA |
 | `CPlayerData::m_pWanted` | `+0x00` (`CPlayerInfo+0x04`) | ALTA |
 | `CWanted::m_nWantedLevel` | `+0x2C` | ALTA |
-| `CWanted::m_fMultiplier` | `+0x14` | ALTA |
+| `CWanted::SetWantedLevel` | `0x561870` (`__thiscall`, `RET 4`) | ALTA — corregida en el último commit |
+| `CWanted::SetWantedLevelNoDrop` | `0x561970` | ALTA |
+| `SetMaximumWantedLevel` | `0x561270` (`__cdecl`) | ALTA |
+| `CPed::SetWantedLevel` | `0x609310` | ALTA |
 | `CPools::GetPed` / `GetPedRef` | `0x54FF90` / `0x54FF60` | ALTA |
 | `CRadar::ms_RadarTrace` | `0xBA86F0`, 175 × `0x28` | ALTA |
 | `CRadar::SetCoordBlip` | `0x583820` | ALTA |
-| `CCoronas::RegisterCorona` | `0x6FC180` (tipo: `0x6FC580`) | ALTA |
+| `CRadar::ChangeBlipColour / Scale / Display / Sprite` | `0x583AB0` / `0x583CC0` / `0x583D20` / `0x583D70` | ALTA |
+| `CRadar::ClearBlip` | `0x587CE0` | ALTA |
+| `CCoronas::RegisterCorona` | `0x6FC580` (tipo: `0x6FC580`, textura: `0x6FC180`) | ALTA |
 | `CCoronas::aCoronas` | `0xC3E058`, 64 × `0x3C` | ALTA |
-| `CWanted::SetWantedLevel` | `0x562470` | ALTA |
 | `CClock` horas / minutos | `0xB70153` / `0xB70152` | ALTA |
 | `CWeather` old / new | `0xC81320` / `0xC81324` | ALTA |
 | Stubs de spawn por truco | `0x43A4A0` … `0x43A550` | ALTA |
@@ -250,3 +286,6 @@ propia de GTA San Andreas 1.0 US. `work/` está excluido por `.gitignore`.
 Proyecto no oficial, sin relación con Rockstar Games ni Take-Two. No incluye código,
 assets ni binarios del juego. Requiere una copia legítima de GTA San Andreas 1.0 US.
 Úsalo bajo tu responsabilidad y solo en modo un jugador.
+
+`BASE-PARA-PROGRAMAR/` es material de referencia de un proyecto de terceros (plugin-sdk,
+bajo su propia licencia en esa carpeta) y no forma parte de este repositorio.

@@ -17,3 +17,7 @@ desktop.ini
 
 # Local editor config
 .kiro/
+
+# plugin-sdk de referencia (BASE-PARA-PROGRAMAR): solo consulta local.
+# No se versiona: es código de terceros y no forma parte de RustyScript.
+/BASE-PARA-PROGRAMAR/
