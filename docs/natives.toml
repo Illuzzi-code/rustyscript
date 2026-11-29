@@ -8,6 +8,7 @@
 # Estado: 58 entradas en total
 #         38 activas (30 funciones + 8 campos de player; incluye 5 del puente SCM)
 #         20 desactivadas: player.money (confianza MEDIA) + 19 planificadas/documentadas
+#         27 confirmadas en juego (tested = true), incluidas player.x/y/z (F1)
 #
 # Campos:
 #   name         = nombre expuesto en el lenguaje .rscript
@@ -83,9 +84,8 @@ confidence  = "high"
 active      = true
 evidence    = "docs/evidence/ped_position.md"
 sdk_ref     = "plugin_sa/game_sa/CPed.h (m_vecPos)"
-tested      = false
+tested      = true   # F1 confirmado en juego 2026-11-29 (blip en posicion real)
 note        = "Solo lectura en v0.1."
-
 [[native]]
 name        = "player.y"
 address     = "direct_read"
@@ -97,8 +97,7 @@ active      = true
 evidence    = "docs/evidence/ped_position.md"
 sdk_ref     = "plugin_sa/game_sa/CPed.h (m_vecPos)"
 note        = "Corregido 29-11-2026: usar CPlaceable::GetPosition (m_matrix->pos o m_placement.m_vPosn), no ped+0x44. Pendiente de confirmar con F1."
-tested      = false
-
+tested      = true   # F1 confirmado en juego 2026-11-29 (blip en posicion real)
 [[native]]
 name        = "player.z"
 address     = "direct_read"
@@ -110,8 +109,7 @@ active      = true
 evidence    = "docs/evidence/ped_position.md"
 sdk_ref     = "plugin_sa/game_sa/CPed.h (m_vecPos)"
 note        = "Corregido 29-11-2026: usar CPlaceable::GetPosition (m_matrix->pos o m_placement.m_vPosn), no ped+0x44. Pendiente de confirmar con F1."
-tested      = false
-
+tested      = true   # F1 confirmado en juego 2026-11-29 (blip en posicion real)
 [[native]]
 name        = "player.wanted_level"
 address     = "0x00609F10"
@@ -538,7 +536,6 @@ sdk_ref     = "plugin_sa/game_sa/CPools.h / Commands::CREATE_CHAR"
 sdk_command = "0x1009A"
 note        = "Caso 0x36 del bloque 100. Ctor según pedType, tarea standstill, SetCreatedBy(2), z += 1.0f. Requiere handles opacos en el lenguaje."
 tested      = false
-
 [[native]]
 name        = "delete_actor"
 address     = "0x00486240"
@@ -551,7 +548,6 @@ sdk_ref     = "Commands::DELETE_CHAR"
 sdk_command = "0x1009B"
 note        = "El handle queda inválido tras borrar."
 tested      = false
-
 [[native]]
 name        = "get_actor_coords"
 address     = "scm:0x00A0"
@@ -611,7 +607,6 @@ sdk_ref     = "plugin_sa/game_sa/CVehicle.h / Commands::CREATE_CAR"
 sdk_command = "0x100A5"
 note        = "Sustituye a los spawns por truco: modelo arbitrario y posición. Requiere request_model + handles."
 tested      = false
-
 [[native]]
 name        = "give_weapon"
 address     = "0x004474A0"
@@ -626,7 +621,6 @@ note        = "CPed::AddWeapon es código interno (0 callers) según el SDK. Pre
 tested      = false
 
 # ── Blips avanzados y marcadores ───────────────────────────────────────────
-
 [[native]]
 name        = "add_blip_contact"
 address     = "scm:0x02A7"
@@ -755,8 +749,7 @@ evidence    = "docs/evidence/scm_bridge.md"
 sdk_ref     = "plugin_sa/game_sa/CCarCtrl.h / Commands::CREATE_CAR"
 sdk_command = "0x100A5"
 note        = "REQUEST_MODEL 0x0247 + HAS_MODEL_LOADED 0x0248 + CREATE_CAR con coordenadas dadas por el script (model:int, x/y/z:float, handle out). Devuelve -1 hasta que el modelo este cargado; handle registrado internamente."
-tested      = false
-
+tested      = true   # confirmado en juego 2026-11-29 (NUM1..NUM4)
 [[native]]
 name        = "create_actor"
 address     = "scm:0x009A"
@@ -768,8 +761,7 @@ evidence    = "docs/evidence/scm_bridge.md"
 sdk_ref     = "plugin_sa/game_sa/CPools.h / Commands::CREATE_CHAR"
 sdk_command = "0x1009A"
 note        = "CREATE_CHAR pedType CIVMALE (4) + model:int + x/y/z:float + handle out, con coordenadas dadas por el script. Devuelve -1 hasta que el modelo este cargado."
-tested      = false
-
+tested      = true   # confirmado en juego 2026-11-29 (NUM1..NUM4)
 [[native]]
 name        = "delete_actor"
 address     = "scm:0x009B"
@@ -781,8 +773,7 @@ evidence    = "docs/evidence/scm_bridge.md"
 sdk_ref     = "plugin_sa/game_sa/CPools.h / Commands::DELETE_CHAR"
 sdk_command = "0x1009B"
 note        = "Solo acepta handles creados por create_actor en esta sesion (tabla interna de 64 slots)."
-tested      = false
-
+tested      = true   # confirmado en juego 2026-11-29 (NUM1..NUM4)
 [[native]]
 name        = "give_weapon"
 address     = "scm:0x01B2"
@@ -794,4 +785,4 @@ evidence    = "docs/evidence/scm_bridge.md"
 sdk_ref     = "plugin_sa/game_sa/CPed.h / Commands::GIVE_WEAPON_TO_CHAR"
 sdk_command = "0x101B2"
 note        = "Solo acepta handles registrados por el puente. Arma 22 = pistol, 90 = minigun."
-tested      = false
+tested      = true   # confirmado en juego 2026-11-29 (NUM1..NUM4)

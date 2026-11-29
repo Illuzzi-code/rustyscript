@@ -185,6 +185,8 @@ unsafe extern "C" fn tick() {
         // Es seguro llamar a funciones del juego ahora.
         if !FIRST_FRAME_DONE {
             FIRST_FRAME_DONE = true;
+            // Fase 4: configuración opcional junto al .asi.
+            crate::config::load("RustyScript.toml");
             log!("RustyMod: primer frame — cargando scripts");
             engine.load_all("scripts");
             log!("RustyMod: scripts cargados");
@@ -204,7 +206,7 @@ unsafe extern "C" fn tick() {
         }
 
         // F9: reload all scripts.
-        if controls::just_pressed(crate::config::KEY_RELOAD_SCRIPTS) {
+        if controls::just_pressed(crate::config::key_reload()) {
             engine.reload_all("scripts");
         }
     }

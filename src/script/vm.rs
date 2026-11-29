@@ -274,11 +274,11 @@ impl Vm {
                         args.push(self.pop()?);
                     }
                     args.reverse();
-                    if crate::config::TRACE_NATIVE_ARGS && !per_frame {
+                    if crate::config::trace_native_args() && !per_frame {
                         crate::log!("VM: calling native {:?} with args: {:?}", func, args);
                     }
                     let result = call_native(&func, &args)?;
-                    if crate::config::TRACE_NATIVE_ARGS && !per_frame {
+                    if crate::config::trace_native_args() && !per_frame {
                         crate::log!("VM: native returned {:?}", result);
                     }
                     self.push(result)?;

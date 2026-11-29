@@ -16,7 +16,7 @@
 | Métrica | Valor |
 |---|---|
 | Compilación release `i686-pc-windows-msvc` | ✅ OK — `rustymod.dll`, 138.240 bytes |
-| Tests automatizados (`cargo test --target i686-pc-windows-msvc`) | ✅ **9 tests, 0 fallos** (empaquetado SCM, layout y comandos de la Fase 3.6) |
+| Tests automatizados (`cargo test --target i686-pc-windows-msvc`) | ✅ **15 tests, 0 fallos** (SCM, layout, lexer/parser/compiler y config) |
 | Nativas activas | **30 funciones + 8 campos de `player`** (38 entradas en `natives.toml`) |
 | Entradas planificadas / desactivadas | 20 (19 documentadas + `player.money`) |
 | Opcodes GTA SA en plugin-sdk (referencia) | **1.475** (`ScriptCommandNames.h`) |
@@ -24,10 +24,11 @@
 | Cobertura de opcodes *usables desde `.rscript`* | **~2,0 %** (30/1475) — 5 nativas ya pasan por `ScmCall` |
 | Eventos del juego con hook | 1 (`on frame`) vs ~30 en `plugin-sdk Events.h` |
 | Versiones de juego soportadas | 1 (GTA SA 1.0 US, VAs fijas) |
-| Validación en juego | ✅ Fase 3.5 completa; 🟡 Fase 3.6 y `player.x/y/z` en validación |
-| Catálogo con `tested = true` | **20 de 58 entradas** (posiciones a la espera de F1) |
-| Avance global estimado vs CLEO/Sanny Builder completo | **≈32 % completado · ≈68 % restante** |
-| Avance estimado vs "lenguaje útil para mods comunes" | **≈72 % completado · ≈28 % restante** |
+| Validación en juego | ✅ Fases 0-3.6 completas (posiciones y entidades confirmadas) |
+| Catálogo con `tested = true` | **27 de 58 entradas** |
+| Configuración en runtime | ✅ `RustyScript.toml` (budget, trazas, `scm_probe`, 3 teclas) |
+| Avance global estimado vs CLEO/Sanny Builder completo | **≈33 % completado · ≈67 % restante** |
+| Avance estimado vs "lenguaje útil para mods comunes" | **≈75 % completado · ≈25 % restante** |
 
 ---
 
@@ -43,8 +44,8 @@ Ponderación de areas (juicio técnico, no una medida automática):
 | Compatibilidad con ecosistema CLEO (`.cs`, `0Axx`) | 15 % | 7 % | 1,1 % |
 | Multi-versión / multi-juego | 5 % | 0 % | 0,0 % |
 | Documentación y evidencia | 5 % | 95 % | 4,8 % |
-| Tooling / tests / CLI | 10 % | 50 % | 5,0 % |
-| **Total** | **100 %** | — | **≈32 %** |
+| Tooling / tests / CLI | 10 % | 60 % | 6,0 % |
+| **Total** | **100 %** | — | **≈33 %** |
 
 Interpretación: el núcleo del lenguaje, el hook y la evidencia son sólidos, y ahora
 también lo está el **mecanismo** para hablar con el intérprete SCM del juego (1475 IDs
@@ -52,8 +53,8 @@ portados + builder testado). Lo que falta no es ya "saber cómo", sino **conecta
 validarlo**: el puente no se llama desde ninguna nativa, las VAs ya se contrastaron con
 firma en el `gta_sa.exe` instalado (2026-11-29) pero **ningún opcode se ha ejecutado
 todavía en juego**, y solo existe un evento de entrada. Por eso el porcentaje
-sube a ≈32 % con el puente cableado, pero sigue lejos del 100 %: solo 30 de 1475
-opcodes son invocables y queda un solo evento de entrada.
+sube a ≈33 % con el puente validado y la configuración en runtime, pero sigue lejos
+del 100 %: solo 30 de 1475 opcodes son invocables y queda un solo evento de entrada.
 
 ---
 
@@ -66,8 +67,8 @@ opcodes son invocables y queda un solo evento de entrada.
 | 2 | Jugador, HUD, teclas y log | ✅ Completada — F6/F7 confirmados |
 | 3 | Lexer, parser, compilador, VM, loader y nativas base | ✅ Implementada y ejecutándose |
 | 3.5 | Blips, wanted y coronas | ✅ **Completada y validada en juego** (sprite 41, wanted sin crash, corona sin W01) |
-| 3.6 | Puente a comandos SCM (estilo `Command<Commands::X>()`) | 🟡 **Cableado**: 5 nativas vía `ScmCall`, handles opacos, 9 tests; validación en juego pendiente |
-| 4 | Config `.toml`, CLI, distribución y pulido | ⬜ No iniciada |
+| 3.6 | Puente a comandos SCM (estilo `Command<Commands::X>()`) | ✅ **Cerrada**: create/spawn/give/delete validados en juego, 13 tests |
+| 4 | Config `.toml`, CLI, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` en runtime, 15 tests; CLI pendiente |
 
 ---
 
@@ -88,11 +89,11 @@ opcodes son invocables y queda un solo evento de entrada.
 - **Validación en juego (Fase 3.5 ✅)**: hook con trampolino de CLEO, F6/F7/F9,
   `show_help`, `show_message`, reloj/clima, blips (sprite 41), F4/F5 wanted sin crash,
   spawns y `wait()` (F10/F12: `pausado hasta N` → `reanudando` → spawn posterior).
-  20 entradas del catálogo marcadas `tested`.
+  27 entradas del catálogo marcadas `tested`.
 - **Posición del jugador corregida**: `player.x/y/z` usaban `ped+0x44` (campo de
   CEntity) y devolvían `(0,0,0)`. Ahora siguen `CPlaceable::GetPosition()` de plugin-sdk
   (`m_matrix->pos` en `+0x30`, o `m_placement.m_vPosn` en `+0x04`). Ficha actualizada en
-  `docs/evidence/ped_position.md`; pendiente de confirmar con F1.
+  `docs/evidence/ped_position.md`; **F1 confirmado en juego** (blip en posición real).
 - **Puente SCM (Fase 3.6)**: `src/script/opcodes.rs` con 1475 IDs y `by_name()`,
   `src/script/scm.rs` con `ScmCall` (builder de argumentos, `CRunningScript` `#[repr(C)]`
   de 0xE0 bytes, `Init` + `ProcessOneCommand` por `__thiscall`, copia segura de salidas).
@@ -105,7 +106,13 @@ opcodes son invocables y queda un solo evento de entrada.
   int pedType+int model+float×3+var). `player.x/y/z` se lee al momento de la llamada
   para los blips/coronas. `delete_actor` solo borra; la recreación era del flag
   `pedir_actor` en el script de prueba, ya corregido.
-- **Tests**: 9 tests unitarios en `cargo test --target i686-pc-windows-msvc`
+- **Fase 3.6 validada en juego (✅ cerrada)**: NUM1/NUM2 crean vehículo/actor en las
+  coordenadas dadas, NUM3 da arma, NUM4 borra sin recrear; `give_weapon`/`delete_actor`
+  confirmados por el usuario.
+- **Fase 4 iniciada**: `src/config.rs` parsea un subconjunto mínimo de TOML y
+  `RustyScript.toml` (junto al `.asi`) permite cambiar budget, trazas, `scm_probe` y las
+  tres teclas del núcleo sin recompilar. Se carga una vez en el primer frame.
+- **Tests**: 15 tests unitarios en `cargo test --target i686-pc-windows-msvc`
   (IDs, empaquetado de tipos, cadenas Pascal, índices de variables locales, límites,
   comandos CREATE_CAR/GIVE_WEAPON_TO_CHAR y layout).
   El harness de tests ya no entra en conflicto con el panic handler ni el allocator del `.asi`.
@@ -133,7 +140,7 @@ Inspirado en `BASE-PARA-PROGRAMAR/shared/extensions/ScriptCommands.h` y
 3. ✅ Implementar `ScmCall::call()`: empaqueta el bytecode, llama `Init` y
    `ProcessOneCommand` con `__thiscall`, copia `m_aLocalVars` a variables Rust (`out_i32`,
    `out_f32`) y devuelve `m_bCondResult`. Límites: 32 LVars, 255 bytes de cadena, 1 KiB
-   de bytecode. **9 tests** unitarios del empaquetado, layout y comandos SA.
+   de bytecode. **13 tests** unitarios del empaquetado, layout y comandos SA (9 SCM + 4 frente).
 4. ✅ Exponerlo al lenguaje como una familia controlada, **sin punteros crudos**:
    `spawn_vehicle`, `create_actor`, `delete_actor`, `give_weapon` y `scm_probe` devuelven
    handles `i32` opacos registrados en una tabla interna de 64 slots; las funciones que
@@ -251,3 +258,4 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | **Validación completa en juego**: F4/F5 sin crash, F10/F12 con pause→resume→spawn posterior, coronas sin `warn[W01]`, mensajes visibles. 23 entradas de `natives.toml` marcadas `tested=true`. Fase 3.5 ✅; porcentaje revisado a ≈29 % (útil para mods ≈68 %). |
 | 2026-11-29 | Fase 3.6 cableada: `scm_probe`, `spawn_vehicle`, `create_actor`, `delete_actor`, `give_weapon` vía `ScmCall`; handles opacos con tabla; 9 tests. Corregido `player.x/y/z` con `CPlaceable::GetPosition()` de plugin-sdk (antes `(0,0,0)`). Catálogo 58 entradas, ≈32 % global. |
 | 2026-11-29 | Validado en juego: vehículo y actor aparecen, F1 muestra blip en la posición real. `spawn_vehicle`/`create_actor` ahora aceptan `x,y,z` explícitos (antes solo modelo, siempre en el jugador). Corregido el script de prueba: `NUM4` apaga `pedir_actor` para que `on frame` no vuelva a crear el actor. |
+| 2026-11-29 | **Cierre Fase 3.6**: usuario confirma `give_weapon`/`delete_actor`; 27 entradas `tested`, 13 tests del frente+puente. **Inicio Fase 4**: `RustyScript.toml` en runtime (budget/trazas/scm_probe/teclas) + 2 tests de config = 15 tests; ≈33 % global, ≈75 % útil. |

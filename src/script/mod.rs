@@ -20,6 +20,62 @@ pub use compiler::*;
 pub use vm::*;
 pub use natives::*;
 
+// ── Tests de validación del frente del lenguaje ──────────────────────────────
+
+#[cfg(test)]
+mod validation_tests {
+    use super::*;
+
+    fn tokens(src: &str) -> Vec<Token> {
+        lexer::Lexer::new(src).tokenize()
+    }
+
+    #[test]
+    fn lexer_reconoce_palabras_clave_y_literales() {
+        let t = tokens("var x = 1\nlet y = 2.5\n");
+        let kinds: Vec<TokenKind> = t.iter().map(|x| x.kind.clone()).collect();
+        assert!(kinds.contains(&TokenKind::Var));
+        assert!(kinds.contains(&TokenKind::Let));
+        assert!(kinds.contains(&TokenKind::Int(1)));
+        assert!(kinds.iter().any(|k| matches!(k, TokenKind::Float(v) if (*v - 2.5).abs() < 1e-6)));
+    }
+
+    #[test]
+    fn lexer_mapea_teclas_y_hex() {
+        let t = tokens("on key F12 { }\non held 0x79 { }\n");
+        let kinds: Vec<TokenKind> = t.iter().map(|x| x.kind.clone()).collect();
+        assert!(kinds.contains(&TokenKind::KeyName(0x7B))); // F12
+        assert!(kinds.contains(&TokenKind::Int(0x79)));     // VK hex (parser lo acepta)
+    }
+
+    #[test]
+    fn parser_acepta_nativas_y_eventos() {
+        let ast = parser::parse(tokens(
+            "var blip = -1\non key F3 {\n    blip = add_blip(1.0, 2.0, 3.0)\n}\n"
+        )).expect("parse debe funcionar");
+        assert_eq!(ast.len(), 2);
+    }
+
+    #[test]
+    fn compilador_emite_todos_los_eventos() {
+        let ast = parser::parse(tokens(
+            "on start {\n    show_help(\"hola\")\n}\n\
+             on frame {\n    let x = 1\n}\n\
+             on key F2 {\n    wait(10)\n}\n"
+        )).expect("parse");
+        let chunk = compiler::compile(&ast).expect("compile");
+        assert!(chunk.on_start.is_some());
+        assert!(chunk.on_frame.is_some());
+        assert_eq!(chunk.on_keys.len(), 1);
+    }
+
+    #[test]
+    fn compilador_rechaza_variable_no_declarada() {
+        let ast = parser::parse(tokens("on start {\n    x = 1\n}\n")).expect("parse");
+        assert!(compiler::compile(&ast).is_err());
+    }
+}
+
 // ── Win32 for timing ─────────────────────────────────────────────────────────
 
 extern "system" {
@@ -309,7 +365,7 @@ impl ScriptEngine {
     /// Called every game frame.
     /// Runs `on_frame` for every enabled script within the per-script budget.
     pub fn tick(&mut self) {
-        let budget = crate::config::SCRIPT_FRAME_BUDGET_US;
+        let budget = crate::config::frame_budget_us();
         for s in &mut self.scripts {
             s.run_frame(budget);
         }

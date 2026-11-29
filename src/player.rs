@@ -153,7 +153,7 @@ pub unsafe fn update() {
     use crate::config;
 
     // F6: restaurar salud
-    if just_pressed(config::KEY_RESTORE_HEALTH) {
+    if just_pressed(config::key_health()) {
         if is_alive() {
             restore_health();
             // Texto de ayuda con la salud actual
@@ -166,7 +166,7 @@ pub unsafe fn update() {
     }
 
     // F7: restaurar armadura
-    if just_pressed(config::KEY_RESTORE_ARMOR) {
+    if just_pressed(config::key_armor()) {
         if is_alive() {
             restore_armor();
             static MSG_ARMOR: &[u8] = b"Armadura restaurada\0";
@@ -178,7 +178,7 @@ pub unsafe fn update() {
     }
 
     // F9: log de estado del jugador (diagnóstico)
-    if just_pressed(config::KEY_RELOAD_SCRIPTS) {
+    if just_pressed(config::key_reload()) {
         if is_alive() {
             let hp  = get_health();
             let mhp = get_max_health();

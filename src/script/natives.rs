@@ -650,8 +650,8 @@ fn scm_err(e: super::scm::ScmError) -> VmError {
 
 /// Prueba opt-in del puente: ejecuta WAIT 0 y devuelve true si el motor respondió.
 fn native_scm_probe() -> Result<Value, VmError> {
-    if !crate::config::SCM_PROBE_ENABLED {
-        return Err(VmError { msg: String::from("scm_probe desactivado (config::SCM_PROBE_ENABLED)"), line: 0 });
+    if !crate::config::scm_probe() {
+        return Err(VmError { msg: String::from("scm_probe desactivado (RustyScript.toml: scm_probe)"), line: 0 });
     }
     let cond = ScmCall::new(opcodes::WAIT)
         .arg_i32(0)

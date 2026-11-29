@@ -58,7 +58,8 @@ mejora el modelo:
 pero en Rust y *seguro*: `src/script/opcodes.rs` cataloga los 1475 comandos y
 `src/script/scm.rs` empaqueta argumentos, ejecuta un comando con un `CRunningScript`
 temporal y copia las salidas a variables Rust — sin exponer punteros al script.
-Está validado con 7 tests unitarios y documentado en `docs/evidence/scm_bridge.md`;
+Está validado con 13 tests unitarios del frente y del puente y documentado en
+`docs/evidence/scm_bridge.md`;
 sus VAs (`0x4648E0` / `0x469EB0`) ya se verificaron con firma contra el `gta_sa.exe`
 instalado (29-11-2026, SHA-256 idéntico al objetivo). Pero **todavía no está cableado
 a ninguna nativa ni se ha ejecutado en juego**: falta probar un opcode real antes de
@@ -82,7 +83,7 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 
 ---
 
-## Estado del proyecto: **Fase 3.5 validada en juego · Fase 3.6 en curso**
+## Estado del proyecto: **Fase 3.6 cerrada · Fase 4 en curso**
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -91,8 +92,8 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 | **Fase 2** | Acceso al jugador, HUD, teclas y log | ✅ Completada — salud y armadura confirmadas en juego (F6/F7) |
 | **Fase 3** | Lenguaje RustyScript: lexer, parser, compilador, VM, loader y nativas | ✅ Implementada y ejecutándose en juego |
 | **Fase 3.5** | Blips, nivel de búsqueda y coronas | ✅ **Implementadas y validadas en juego** (29-11-2026) |
-| **Fase 3.6** | Puente SCM estilo plugin-sdk en Rust seguro | 🟡 **Cableado y con tests (9)**; nativas nuevas pendientes de probar en juego |
-| **Fase 4** | Configuración por archivo `.toml`, distribución y pulido | ⬜ No iniciada |
+| **Fase 3.6** | Puente SCM estilo plugin-sdk en Rust seguro | ✅ **Cerrada**: vehículos, actores, armas y borrado validados en juego |
+| **Fase 4** | Configuración por archivo `.toml`, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` cargado en tiempo de ejecución; 15 tests |
 
 Evidencia de la fase actual (log real de una partida, `RustyMod.log`):
 
@@ -112,7 +113,7 @@ VM: CallNative(SetWanted, argc=1) -> set_wanted(3)
 
 - ✅ `show_message`, coronas, blips y `wait()` confirmados en juego (ver sección de validación).
 - Activar `player.money` solo tras verificarlo en juego (hoy devuelve `0`).
-- ✅ `cargo test` ya existe (7 tests del puente SCM); ampliarlo a lexer / parser / compiler / VM.
+- ✅ `cargo test` ya existe (15 tests: SCM, lexer, parser, compiler y config); ampliarlo a VM.
 - ✅ VAs `0x4648E0` / `0x469EB0` verificadas con firma en el juego instalado; queda
   probar un opcode real en partida antes de cablear el puente a nativas
   (`docs/evidence/scm_bridge.md`).
@@ -140,11 +141,11 @@ al objetivo). Resultados del primer arranque con `scripts/PRUEBA-RustyScript.rsc
 | F8 spawn Rhino | ✅ Inmediato (no tiene `wait()`) |
 | F10 / F12 `wait()` | ✅ `wait(ms) → pausado hasta N` y `wait cumplido → reanudando`, Hydra/Rhino aparecen **después** del segundo. `wait()` funciona por evento, no al inicio del script |
 | Corona cada frame | ✅ Sin `warn[W01]`: se desactivó la traza de `DrawCorona` y los args de nativas (`config::TRACE_NATIVE_ARGS=false`) |
-| `player.x/y/z` | 🟡 **Corregido** con `CPlaceable::GetPosition()` de plugin-sdk (antes leía `+0x44` → `(0,0,0)`); pendiente de confirmar con **F1** en `PRUEBA-FASE3-6.rscript` |
-| Fase 3.6 (`spawn_vehicle`/`create_actor`/`give_weapon`/`delete_actor`) | 🟡 Cableadas y con tests de empaquetado; pendientes de probar con NUM1..NUM4 |
+| `player.x/y/z` | ✅ **Corregido** con `CPlaceable::GetPosition()` de plugin-sdk (antes leía `+0x44` → `(0,0,0)`); F1 muestra el blip en la posición real |
+| Fase 3.6 (`spawn_vehicle`/`create_actor`/`give_weapon`/`delete_actor`) | ✅ **Validada**: NUM1/NUM2 crean entidades en coordenadas dadas, NUM3 da arma, NUM4 borra sin recrear |
 
-**Resultado: Fase 3.5 y núcleo del lenguaje validados en juego; Fase 3.6 cableada y en validación.**
-`docs/natives.toml` marca 20 entradas como `tested = true` y 38 como activas. El detalle de
+**Resultado: Fases 0-3.6 cerradas y validadas en juego; Fase 4 iniciada.**
+`docs/natives.toml` marca 27 entradas como `tested = true` y 38 como activas. El detalle de
 la corrección de VAs, del puente y de la posición está en `docs/evidence/scm_bridge.md`,
 `docs/evidence/ped_position.md` y `PROGRESS.md`.
 
@@ -259,7 +260,7 @@ Tests unitarios (no necesitan el juego; validan el empaquetado SCM y el layout):
 
 ```powershell
 cargo test --target i686-pc-windows-msvc
-# 7 passed; 0 failed
+# 15 passed; 0 failed
 ```
 
 Instalación:
@@ -276,7 +277,23 @@ En `scripts/` hay ejemplos listos para copiar: `salud.rscript`, `mundo.rscript`,
 `vehiculos.rscript` y `secuencia.rscript` (demostración de `wait()`).
 
 Teclas del núcleo (independientes de los scripts): **F6** salud, **F7** armadura,
-**F9** recargar scripts.
+**F9** recargar scripts (configurables, ver abajo).
+
+### Configuración (Fase 4)
+
+Coloca un `RustyScript.toml` junto al `.asi` para cambiar valores sin recompilar:
+
+```toml
+frame_budget_us   = 2000      # presupuesto por frame en microsegundos
+trace_native_args = false     # true = traza detallada de nativas en el log
+scm_probe         = false     # true = habilita scm_probe()
+key_health        = F6        # también acepta NUM0..NUM9 o VK (117 / 0x75)
+key_armor         = F7
+key_reload        = F9
+```
+
+Se lee una vez en el primer frame; si no existe, se usan los valores compilados.
+Es un subconjunto mínimo de TOML (`clave = valor`, comentarios con `#`).
 
 ---
 
