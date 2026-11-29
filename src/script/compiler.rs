@@ -75,6 +75,9 @@ pub enum Value {
     Float(f32),
     Bool(bool),
     Str(String),
+    /// Handle opaco de entidad: (generación << 16) | índice de slot.
+    /// Nunca contiene un puntero; la VM valida generación antes de usarlo.
+    Handle(u32),
     Nil,
 }
 

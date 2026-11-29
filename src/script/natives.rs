@@ -662,27 +662,50 @@ fn native_draw_corona(args: &[Value]) -> Result<Value, VmError> {
 // arbitrarios del script. Ningún puntero se expone al lenguaje.
 
 const MAX_TRACKED: usize = 64;
-static mut TRACKED: [i32; MAX_TRACKED] = [-1; MAX_TRACKED];
 
-/// Registra un handle creado por el puente. Devuelve -1 si no hay slots libres.
-unsafe fn track_handle(h: i32) -> i32 {
-    if h == -1 { return -1; }
-    for slot in TRACKED.iter_mut() {
-        if *slot == -1 {
-            *slot = h;
-            return h;
+#[derive(Clone, Copy)]
+struct Tracked {
+    scm: i32,
+    generation: u16,
+}
+static mut TRACKED: [Tracked; MAX_TRACKED] = [Tracked { scm: -1, generation: 0 }; MAX_TRACKED];
+
+/// Registra un handle SCM y devuelve un `Value::Handle` con generación.
+unsafe fn track_handle(scm: i32) -> Value {
+    if scm == -1 { return Value::Int(-1); }
+    for (i, slot) in TRACKED.iter_mut().enumerate() {
+        if slot.scm == -1 {
+            slot.scm = scm;
+            slot.generation = slot.generation.wrapping_add(1);
+            return Value::Handle(((slot.generation as u32) << 16) | i as u32);
         }
     }
-    -1
+    Value::Int(-1)
 }
 
-unsafe fn is_tracked(h: i32) -> bool {
-    h != -1 && TRACKED.iter().any(|v| *v == h)
+/// Extrae el handle SCM validando índice y generación.
+unsafe fn resolve_handle(v: &Value) -> Option<i32> {
+    let packed = match v {
+        Value::Handle(h) => *h,
+        Value::Int(i) if *i >= 0 => *i as u32, // compatibilidad con scripts antiguos
+        _ => return None,
+    };
+    let idx = (packed & 0xFFFF) as usize;
+    let gen = (packed >> 16) as u16;
+    if idx >= MAX_TRACKED { return None; }
+    let slot = TRACKED[idx];
+    if slot.scm == -1 || slot.generation != gen { return None; }
+    Some(slot.scm)
 }
 
-unsafe fn untrack_handle(h: i32) {
-    for slot in TRACKED.iter_mut() {
-        if *slot == h { *slot = -1; return; }
+unsafe fn untrack_handle(v: &Value) {
+    if let Some(scm) = resolve_handle(v) {
+        for slot in TRACKED.iter_mut() {
+            if slot.scm == scm {
+                slot.scm = -1; // la generación se incrementa al reutilizar el slot
+                return;
+            }
+        }
     }
 }
 
@@ -733,8 +756,8 @@ fn native_spawn_vehicle(args: &[Value]) -> Result<Value, VmError> {
             .call()
             .map_err(scm_err)?;
         let h = track_handle(handle);
-        crate::log!("SCM CREATE_CAR(model={}, {:.1},{:.1},{:.1}) -> {}", model, x, y, z, h);
-        Ok(Value::Int(h))
+        crate::log!("SCM CREATE_CAR(model={}, {:.1},{:.1},{:.1}) -> {:?}", model, x, y, z, h);
+        Ok(h)
     }
 }
 
@@ -756,42 +779,37 @@ fn native_create_actor(args: &[Value]) -> Result<Value, VmError> {
             .call()
             .map_err(scm_err)?;
         let h = track_handle(handle);
-        crate::log!("SCM CREATE_CHAR(model={}, {:.1},{:.1},{:.1}) -> {}", model, x, y, z, h);
-        Ok(Value::Int(h))
+        crate::log!("SCM CREATE_CHAR(model={}, {:.1},{:.1},{:.1}) -> {:?}", model, x, y, z, h);
+        Ok(h)
     }
 }
 
 /// delete_actor(handle) — DELETE_CHAR (0x009B), solo handles registrados.
 fn native_delete_actor(args: &[Value]) -> Result<Value, VmError> {
-    let handle = arg_i32(args, 0)?;
     unsafe {
-        if !is_tracked(handle) {
-            return Err(VmError { msg: String::from("error[E12]: handle desconocido"), line: 0 });
-        }
-        ScmCall::new(opcodes::DELETE_CHAR)
-            .arg_i32(handle)
-            .call()
-            .map_err(scm_err)?;
-        untrack_handle(handle);
-        crate::log!("SCM DELETE_CHAR({})", handle);
+        let scm = resolve_handle(&args[0]).ok_or_else(|| VmError {
+            msg: String::from("error[E12]: handle desconocido o generación inválida"), line: 0,
+        })?;
+        ScmCall::new(opcodes::DELETE_CHAR).arg_i32(scm).call().map_err(scm_err)?;
+        untrack_handle(&args[0]);
+        crate::log!("SCM DELETE_CHAR({})", scm);
     }
     Ok(Value::Nil)
 }
 
 /// give_weapon(handle, weapon, ammo) — GIVE_WEAPON_TO_CHAR (0x01B2).
 fn native_give_weapon(args: &[Value]) -> Result<Value, VmError> {
-    let handle = arg_i32(args, 0)?;
     let weapon = arg_i32(args, 1)?;
     let ammo   = arg_i32(args, 2)?;
     unsafe {
-        if !is_tracked(handle) {
-            return Err(VmError { msg: String::from("error[E12]: handle desconocido"), line: 0 });
-        }
+        let scm = resolve_handle(&args[0]).ok_or_else(|| VmError {
+            msg: String::from("error[E12]: handle desconocido o generación inválida"), line: 0,
+        })?;
         ScmCall::new(opcodes::GIVE_WEAPON_TO_CHAR)
-            .arg_i32(handle).arg_i32(weapon).arg_i32(ammo)
+            .arg_i32(scm).arg_i32(weapon).arg_i32(ammo)
             .call()
             .map_err(scm_err)?;
-        crate::log!("SCM GIVE_WEAPON_TO_CHAR({}, weapon={}, ammo={})", handle, weapon, ammo);
+        crate::log!("SCM GIVE_WEAPON_TO_CHAR({}, weapon={}, ammo={})", scm, weapon, ammo);
     }
     Ok(Value::Nil)
 }
@@ -1223,6 +1241,34 @@ pub fn money_get_value() -> Result<i32, VmError> {
         .call()
         .map_err(scm_err)?;
     Ok(out)
+}
+
+#[cfg(test)]
+mod handle_tests {
+    use super::*;
+    use crate::script::compiler::Value;
+
+    #[test]
+    fn handle_codifica_slot_y_generacion() {
+        // El slot 3 con generación 2 se empaqueta como (2 << 16) | 3.
+        let h = Value::Handle((2u32 << 16) | 3);
+        match h {
+            Value::Handle(p) => {
+                assert_eq!(p & 0xFFFF, 3);
+                assert_eq!(p >> 16, 2);
+            }
+            _ => panic!("debe ser Handle"),
+        }
+    }
+
+    #[test]
+    fn handle_invalido_no_resuelve() {
+        unsafe {
+            // Tabla vacía en tests: ningún handle puede resolverse.
+            assert!(resolve_handle(&Value::Handle(0x00010000)).is_none());
+            assert!(resolve_handle(&Value::Int(1)).is_none());
+        }
+    }
 }
 
 #[cfg(test)]

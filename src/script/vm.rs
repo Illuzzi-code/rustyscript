@@ -487,12 +487,13 @@ fn is_truthy(v: &Value) -> bool {
         Value::Int(i)   => *i != 0,
         Value::Float(f) => *f != 0.0,
         Value::Str(s)   => !s.is_empty(),
+        Value::Handle(h)=> (h & 0xFFFF) != 0xFFFF,
         Value::Nil      => false,
     }
 }
 
 fn arg_i32_vm(v: &Value) -> i32 {
-    match v { Value::Int(i) => *i, Value::Float(f) => *f as i32, _ => 0 }
+    match v { Value::Int(i) => *i, Value::Float(f) => *f as i32, Value::Handle(h) => (*h & 0xFFFF) as i32, _ => 0 }
 }
 
 // ── Native field read/write ──────────────────────────────────────────────────

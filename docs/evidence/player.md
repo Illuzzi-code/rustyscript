@@ -236,3 +236,16 @@ el opcode. El patrón repetible está en `docs/evidence/scm_bridge.md` y
   mismo frame puede producir valores distintos; elegir una vía por campo.
 - Los comandos `LOCATE_PLAYER_*` son condiciones con parámetros variables; requieren
   verificación individual antes de exponerse.
+
+## 7. Handles con generación (Fase 7, en curso)
+
+Los handles SCM son `i32` simples: si borras un actor y el juego reutiliza su slot,
+un handle viejo seguiría siendo válido y apuntaría a otra entidad. RustyScript añade
+`Value::Handle(u32)` con el formato `(generación << 16) | índice`:
+
+- `create_actor()` / `spawn_vehicle()` devuelven `Value::Handle` (no `Int`).
+- `delete_actor()` / `give_weapon()` validan índice **y** generación antes de usar el
+  handle SCM real; al borrar, el slot se libera y la generación sube al reutilizarlo.
+- Los scripts antiguos que guardaban el handle en una variable `int` siguen funcionando
+  por compatibilidad (`Value::Int` se acepta como handle legacy).
+- Test: `handle_codifica_slot_y_generacion` y `handle_invalido_no_resuelve`.

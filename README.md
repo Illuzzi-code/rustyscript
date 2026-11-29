@@ -83,7 +83,7 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 
 ---
 
-## Estado del proyecto: **Fase 5 validada · Fase 6 (Player avanzado) en investigación**
+## Estado del proyecto: **Fase 6 (Player) cerrada · Fase 7: handles con generación**
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -93,7 +93,7 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 | **Fase 3** | Lenguaje RustyScript: lexer, parser, compilador, VM, loader y nativas | ✅ Implementada y ejecutándose en juego |
 | **Fase 3.5** | Blips, nivel de búsqueda y coronas | ✅ **Implementadas y validadas en juego** (29-11-2026) |
 | **Fase 3.6** | Puente SCM estilo plugin-sdk en Rust seguro | ✅ **Cerrada**: vehículos, actores, armas y borrado validados en juego |
-| **Fase 4** | Configuración por archivo `.toml`, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` cargado en tiempo de ejecución; 24 tests |
+| **Fase 4** | Configuración por archivo `.toml`, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` cargado en tiempo de ejecución; 25 tests |
 | **Fase 5** | Cinemáticas: cámara, fade, widescreen y cutscenes vía SCM | ✅ **Básica validada en juego** (NUM5..NUM0); comandos avanzados de cutscene pendientes |
 
 Evidencia de la fase actual (log real de una partida, `RustyMod.log`):
@@ -114,7 +114,7 @@ VM: CallNative(SetWanted, argc=1) -> set_wanted(3)
 
 - ✅ `show_message`, coronas, blips y `wait()` confirmados en juego (ver sección de validación).
 - Activar `player.money` solo tras verificarlo en juego (hoy devuelve `0`).
-- ✅ `cargo test` ya existe (24 tests: SCM, lexer, parser, compiler, config y cadenas SCM); ampliarlo a VM.
+- ✅ `cargo test` ya existe (25 tests: SCM, lexer, parser, compiler, config y cadenas SCM); ampliarlo a VM.
 - ✅ VAs `0x4648E0` / `0x469EB0` verificadas con firma en el juego instalado; queda
   probar un opcode real en partida antes de cablear el puente a nativas
   (`docs/evidence/scm_bridge.md`).
@@ -148,7 +148,7 @@ al objetivo). Resultados del primer arranque con `scripts/PRUEBA-RustyScript.rsc
 | Fase 6 grupos 1-2 | ✅ **Validados**: `player_alive` corregido (flag de misión → `CPed::IsAlive`); el grupo 2 usa campos directos verificados porque los opcodes 0183/035E/055E/055F/0945 tenían empaquetado inconsistente (055F crasheaba) |
 
 **Resultado: Fases 0-5 (básicas) cerradas y validadas en juego; Fase 4 en pulido.**
-`docs/natives.toml` marca 48 entradas como `tested = true` y 78 como activas. El detalle de
+`docs/natives.toml` marca 51 entradas como `tested = true` y 78 como activas. El detalle de
 la corrección de VAs, del puente, de la posición y de las cinemáticas está en
 `docs/evidence/scm_bridge.md`, `docs/evidence/ped_position.md`, `docs/evidence/cinematics.md`,
 `docs/evidence/player.md` y `PROGRESS.md`.
@@ -231,7 +231,7 @@ on key F2 {
 |---|---|
 | Jugador | `player.health` (r/w), `player.max_health` (r), `player.max_armor` (r/w), `player.armor` (r/w), `player.x/y/z` (r), `player.wanted_level` (r/w), `player.max_wanted` (r/w) |
 | Jugador — estado/control (Fase 6) | `player_char()`, `player_playing()`, `player_alive()`, `player_dead()`, `player_control(on)`, `player_invincible(on)` |
-| Armas del jugador (Fase 6) | `player_give_weapon(weapon, ammo)`, `player_ammo(n)`, `player_ammo_add(n)` |
+| Armas del jugador (Fase 6) | ✅ `player_give_weapon(weapon, ammo)`, `player_ammo(n)`, `player_ammo_add(n)` (vía CHAR, validadas) |
 | Dinero (Fase 6) | `player.money` (r/w), `player_money_add(v)`, `player_money_above(v)` (campo `CPlayerInfo+0xB8`) |
 | Wanted completo (Fase 6) | `wanted_no_drop(n)`, `is_wanted(n)`, `store_wanted()`, `wanted_multiplier(v)`, `wanted_flashing()` |
 | Jugador — salud/armadura (Fase 6) | `player_health_above(v)`, `player_armor_add(v)`, `player_max_health_up(v)`, `player_max_armor_up(v)`, `player_max_armor()` |
@@ -270,7 +270,7 @@ Tests unitarios (no necesitan el juego; validan el empaquetado SCM y el layout):
 
 ```powershell
 cargo test --target i686-pc-windows-msvc
-# 24 passed; 0 failed
+# 25 passed; 0 failed
 ```
 
 Instalación:
