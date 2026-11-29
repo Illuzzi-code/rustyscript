@@ -80,5 +80,14 @@ Estos son el siguiente paso una vez validados los básicos.
 - `time_scale` se clampa a `>= 0`.
 - `widescreen` acepta `bool` o `int` (`0`/`1`).
 
+## 5. `SET_FIXED_CAMERA_POSITION` necesita reaplicarse
+
+`015F` solo fija la cámara **durante un frame**; un script CLEO normalmente lo llama
+dentro de un bucle `while true`. RustyScript mantiene un `CameraState` en
+`src/script/natives.rs` y `tick_camera()` (llamado desde `hook::tick`) reaplica
+`015F` y `0160` cada frame mientras el modo esté activo. `camera_restore()`,
+`camera_restore_jumpcut()` y `camera_behind_player()` desactivan ese estado antes
+de restaurar la cámara del juego. Sin este mecanismo, NUM5 parecía no hacer nada.
+
 Script de prueba: `scripts/PRUEBA-CINEMATICA.rscript` (NUM5..NUM0).
 Ejemplo de cutscene no enlazado: `scripts/CUTSCENES-EJEMPLO.txt`.

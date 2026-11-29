@@ -51,9 +51,9 @@ pub fn call_native(func: &NativeFunc, args: &[Value]) -> Result<Value, VmError> 
         // Cinemáticas (Fase 5)
         NativeFunc::CameraFixed          => native_camera_fixed(args),
         NativeFunc::CameraPoint          => native_camera_point(args),
-        NativeFunc::CameraRestore        => scm_call0(opcodes::RESTORE_CAMERA, "RESTORE_CAMERA"),
-        NativeFunc::CameraRestoreJumpcut => scm_call0(opcodes::RESTORE_CAMERA_JUMPCUT, "RESTORE_CAMERA_JUMPCUT"),
-        NativeFunc::CameraBehindPlayer   => scm_call0(opcodes::SET_CAMERA_BEHIND_PLAYER, "SET_CAMERA_BEHIND_PLAYER"),
+        NativeFunc::CameraRestore        => native_camera_restore(false),
+        NativeFunc::CameraRestoreJumpcut => native_camera_restore(true),
+        NativeFunc::CameraBehindPlayer   => native_camera_behind_player(),
         NativeFunc::CameraZoom           => native_camera_zoom(args),
         NativeFunc::FadeOut              => native_fade(args, 0),
         NativeFunc::FadeIn               => native_fade(args, 1),
@@ -793,22 +793,92 @@ fn arg_bool(args: &[Value], idx: usize) -> Result<bool, VmError> {
     }
 }
 
-/// SET_FIXED_CAMERA_POSITION 0x015F — 6 floats.
+/// Estado de cámara "fija". El opcode 015F solo dura un frame: CLEO lo repite
+/// en un bucle; RustyScript lo reaplica desde `tick_camera()` cada frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct CameraState {
+    fixed:      bool,
+    pos:        [f32; 3],
+    target:     [f32; 3],
+    point:      bool,
+    point_mode: i32,
+}
+
+impl Default for CameraState {
+    fn default() -> Self {
+        Self { fixed: false, pos: [0.0; 3], target: [0.0; 3], point: false, point_mode: 2 }
+    }
+}
+
+static mut CAMERA_STATE: CameraState = CameraState {
+    fixed: false, pos: [0.0; 3], target: [0.0; 3], point: false, point_mode: 2,
+};
+
+unsafe fn read_camera_state() -> CameraState {
+    core::ptr::addr_of!(CAMERA_STATE).read()
+}
+
+/// Se llama una vez por frame desde hook::tick(). Sin logs (evita llenar el archivo).
+pub unsafe fn tick_camera() {
+    let s = read_camera_state();
+    if s.fixed {
+        let mut c = ScmCall::new(opcodes::SET_FIXED_CAMERA_POSITION);
+        for v in s.pos { c.arg_f32(v); }
+        let _ = c.call();
+    }
+    if s.point {
+        let mut c = ScmCall::new(opcodes::POINT_CAMERA_AT_POINT);
+        for v in s.target { c.arg_f32(v); }
+        c.arg_i32(s.point_mode);
+        let _ = c.call();
+    }
+}
+
+/// SET_FIXED_CAMERA_POSITION 0x015F — 6 floats. Activa el modo fijo persistente.
 fn native_camera_fixed(args: &[Value]) -> Result<Value, VmError> {
-    let mut c = ScmCall::new(opcodes::SET_FIXED_CAMERA_POSITION);
-    for i in 0..6 { c.arg_f32(arg_f32(args, i)?); }
-    c.call().map_err(scm_err)?;
-    crate::log!("SCM SET_FIXED_CAMERA_POSITION");
+    let mut pos = [0f32; 3];
+    let mut target = [0f32; 3];
+    for i in 0..3 {
+        pos[i] = arg_f32(args, i)?;
+        target[i] = arg_f32(args, i + 3)?;
+    }
+    unsafe {
+        CAMERA_STATE = CameraState { fixed: true, pos, target, point: false, point_mode: 2 };
+        tick_camera();
+    }
+    crate::log!("SCM SET_FIXED_CAMERA_POSITION (persistente)");
     Ok(Value::Nil)
 }
 
 /// POINT_CAMERA_AT_POINT 0x0160 — 3 floats + modo (int).
 fn native_camera_point(args: &[Value]) -> Result<Value, VmError> {
-    let mut c = ScmCall::new(opcodes::POINT_CAMERA_AT_POINT);
-    c.arg_f32(arg_f32(args, 0)?).arg_f32(arg_f32(args, 1)?).arg_f32(arg_f32(args, 2)?);
-    c.arg_i32(arg_i32(args, 3)?);
-    c.call().map_err(scm_err)?;
+    let target = [arg_f32(args, 0)?, arg_f32(args, 1)?, arg_f32(args, 2)?];
+    let mode = arg_i32(args, 3)?;
+    unsafe {
+        let mut s = read_camera_state();
+        s.target = target;
+        s.point_mode = mode;
+        s.point = true;
+        CAMERA_STATE = s;
+        tick_camera();
+    }
     Ok(Value::Nil)
+}
+
+/// Restaura la cámara del juego y desactiva el modo fijo/apuntar.
+fn native_camera_restore(jumpcut: bool) -> Result<Value, VmError> {
+    unsafe { CAMERA_STATE = CameraState::default(); }
+    if jumpcut {
+        scm_call0(opcodes::RESTORE_CAMERA_JUMPCUT, "RESTORE_CAMERA_JUMPCUT")
+    } else {
+        scm_call0(opcodes::RESTORE_CAMERA, "RESTORE_CAMERA")
+    }
+}
+
+/// Vuelve a la cámara detrás del jugador y desactiva el modo fijo.
+fn native_camera_behind_player() -> Result<Value, VmError> {
+    unsafe { CAMERA_STATE = CameraState::default(); }
+    scm_call0(opcodes::SET_CAMERA_BEHIND_PLAYER, "SET_CAMERA_BEHIND_PLAYER")
 }
 
 /// SET_CAMERA_ZOOM 0x032A — 1 float.
@@ -878,4 +948,30 @@ fn native_cutscene_offset(args: &[Value]) -> Result<Value, VmError> {
     for i in 0..3 { c.arg_f32(arg_f32(args, i)?); }
     c.call().map_err(scm_err)?;
     Ok(Value::Nil)
+}
+
+#[cfg(test)]
+mod camera_tests {
+    use super::*;
+
+    #[test]
+    fn estado_de_camara_por_defecto_esta_inactivo() {
+        let s = CameraState::default();
+        assert!(!s.fixed && !s.point);
+        assert_eq!(s.point_mode, 2);
+    }
+
+    #[test]
+    fn estado_de_camara_guarda_posicion_y_objetivo() {
+        let s = CameraState {
+            fixed: true,
+            pos: [10.0, 20.0, 30.0],
+            target: [1.0, 2.0, 3.0],
+            point: true,
+            point_mode: 2,
+        };
+        assert!(s.fixed && s.point);
+        assert_eq!(s.pos, [10.0, 20.0, 30.0]);
+        assert_eq!(s.target, [1.0, 2.0, 3.0]);
+    }
 }

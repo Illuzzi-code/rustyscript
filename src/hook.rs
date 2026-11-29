@@ -209,5 +209,8 @@ unsafe extern "C" fn tick() {
         if controls::just_pressed(crate::config::key_reload()) {
             engine.reload_all("scripts");
         }
+
+        // Cámara fija: el opcode SCM 015F solo dura un frame; se reaplica aquí.
+        crate::script::natives::tick_camera();
     }
 }
