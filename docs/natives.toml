@@ -155,7 +155,8 @@ sdk_ref     = "plugin_sa/game_sa/CPlayerInfo.h (m_nMoney)"
 note        = "Declarado pero devuelve 0 / ignora escrituras hasta confirmar en juego (E01 en carga)."
 tested      = true
 
-# ── Pantalla ───────────────────────────────────────────────────────────────[[native]]
+# ── Pantalla ───────────────────────────────────────────────────────────────
+[[native]]
 name        = "show_help"
 address     = "0x00588BE0"
 convention  = "cdecl"

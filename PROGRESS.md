@@ -25,7 +25,7 @@
 | Eventos del juego con hook | 1 (`on frame`) vs ~30 en `plugin-sdk Events.h` |
 | Versiones de juego soportadas | 1 (GTA SA 1.0 US, VAs fijas) |
 | Validación en juego | ✅ Fases 0-5 básicas (posiciones, entidades y cinemáticas confirmadas) |
-| Catálogo con `tested = true` | **49 de 94 entradas** |
+| Catálogo con `tested = true` | **48 de 94 entradas** |
 | Configuración en runtime | ✅ `RustyScript.toml` (budget, trazas, `scm_probe`, 3 teclas) |
 | Avance global estimado vs CLEO/Sanny Builder completo | **≈36 % completado · ≈64 % restante** |
 | Avance estimado vs "lenguaje útil para mods comunes" | **≈78 % completado · ≈22 % restante** |
