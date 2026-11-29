@@ -70,6 +70,14 @@ mod validation_tests {
     }
 
     #[test]
+    fn parser_acepta_llamadas_multilinea() {
+        let ast = parser::parse(tokens(
+            "on key F1 {\n    camera_fixed(player.x + 1.0, player.y,\n                 player.z, 0.0, 0.0, 0.0)\n}\n"
+        )).expect("llamada multilínea debe parsear");
+        assert_eq!(ast.len(), 1);
+    }
+
+    #[test]
     fn compilador_rechaza_variable_no_declarada() {
         let ast = parser::parse(tokens("on start {\n    x = 1\n}\n")).expect("parse");
         assert!(compiler::compile(&ast).is_err());

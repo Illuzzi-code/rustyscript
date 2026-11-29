@@ -554,15 +554,20 @@ impl Parser {
 
     fn parse_arg_list(&mut self) -> Result<Vec<Expr>, ParseError> {
         let mut args = Vec::new();
+        // Permitir saltos de línea dentro de la lista de argumentos, p. ej.
+        // camera_fixed(x, y, z,\n              tx, ty, tz)
+        self.skip_newlines();
         if matches!(self.peek_kind(), TokenKind::RParen) {
             return Ok(args);
         }
         loop {
             args.push(self.parse_expr()?);
+            self.skip_newlines();
             if !matches!(self.peek_kind(), TokenKind::Comma) {
                 break;
             }
             self.advance(); // consume ','
+            self.skip_newlines();
         }
         Ok(args)
     }
