@@ -185,8 +185,11 @@ Orden de menor a mayor riesgo, reutilizando `ScmCall`:
    `m_nMaxHealth +0x14F` y `m_nMaxArmour +0x150`.
    - `IS_PLAYER_HEALTH_GREATER` devuelve `false` en `on start` porque el ped del jugador
      aún no está activo; probar con F2 ya dentro de partida.
-3. **Wanted completo**: `wanted_no_drop`, `is_wanted`, `store_wanted`,
-   `wanted_multiplier`, `wanted_flashing`.
+3. ✅ **Grupo 3 implementado**: `wanted_no_drop()` vía `CWanted::SetWantedLevelNoDrop`
+   (`0x562570`, thiscall verificado por firma), `is_wanted()` y `store_wanted()` leen
+   `CWanted+0x2C`, `wanted_multiplier()` escribe `CWanted+0x14` (ambos offsets
+   confirmados en `CWanted.h`), y `wanted_flashing()` usa el opcode SCM `0x057B`
+   (sin parámetros).
 4. **Dinero**: validar `STORE_SCORE 0x010B` en partida; solo entonces activar
    `player.money` y `player_money_add`.
 5. **Armas del jugador** y **zonas/estado**.

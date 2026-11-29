@@ -1133,3 +1133,67 @@ active      = true
 evidence    = "docs/evidence/player.md"
 note        = "CPlayerInfo::m_nMaxArmour (u8); permite player.armor = player.max_armor."
 tested      = true
+
+# ── Fase 6 grupo 3 — wanted completo ──────────────────────────────────────
+
+[[native]]
+name = "wanted_no_drop"
+address = "0x00562570"
+convention = "thiscall"
+signature = "fn(n: int)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "CWanted::SetWantedLevelNoDrop"
+sdk_command = "0x1010E"
+note = "Solo sube; CWanted::SetWantedLevelNoDrop (RET 4, callee limpia)."
+tested = false
+
+[[native]]
+name = "is_wanted"
+address = "direct_read"
+offset_chain = ["0xB7CD98", "+0x00", "+0x480", "+0x00", "+0x2C"]
+convention = "direct_read"
+signature = "fn(n: int) -> bool"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_command = "0x1010F"
+tested = false
+
+[[native]]
+name = "store_wanted"
+address = "direct_read"
+offset_chain = ["0xB7CD98", "+0x00", "+0x480", "+0x00", "+0x2C"]
+convention = "direct_read"
+signature = "fn() -> int"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_command = "0x101C0"
+tested = false
+
+[[native]]
+name = "wanted_multiplier"
+address = "direct_write"
+offset_chain = ["CWanted+0x14"]
+convention = "direct_write"
+signature = "fn(v: float)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "CWanted::m_fMultiplier (VALIDATE_OFFSET 0x14)"
+sdk_command = "0x103C7"
+tested = false
+
+[[native]]
+name = "wanted_flashing"
+address = "scm:0x057B"
+convention = "scm_handler"
+signature = "fn() -> bool"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::WANTED_STARS_ARE_FLASHING"
+sdk_command = "0x1057B"
+tested = false

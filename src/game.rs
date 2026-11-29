@@ -141,6 +141,8 @@ pub const CWORLD_PLAYER_IN_FOCUS: usize = 0xB7CD74;
 
 /// Offset de m_nWantedLevel en CWanted (u32, 0..6).
 pub const CWANTED_OFFSET_WANTED_LEVEL: usize = 0x2C;
+/// CWanted::m_fMultiplier (f32) — plugin-sdk CWanted.h VALIDATE_OFFSET 0x14.
+pub const CWANTED_OFFSET_MULTIPLIER: usize = 0x14;
 
 /// Offset de m_pWanted en CPlayerData (CWanted*).
 pub const CPLAYERDATA_OFFSET_PWANTED: usize = 0x00;

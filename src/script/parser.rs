@@ -158,6 +158,12 @@ pub enum NativeFunc {
     PlayerMaxHealthUp,   // (v: float)          — INCREASE_PLAYER_MAX_HEALTH 055E
     PlayerMaxArmorUp,    // (v: float)          — INCREASE_PLAYER_MAX_ARMOUR 055F
     PlayerMaxArmor,      // () -> float         — GET_PLAYER_MAX_ARMOUR 0945
+    // Fase 6 grupo 3 — wanted completo
+    WantedNoDrop,        // (n: int)            — ALTER_WANTED_LEVEL_NO_DROP 010E
+    IsWanted,            // (n: int) -> bool     — IS_WANTED_LEVEL_GREATER 010F
+    StoreWanted,         // () -> int            — STORE_WANTED_LEVEL 01C0
+    WantedMultiplier,    // (v: float)           — SET_WANTED_MULTIPLIER 03C7
+    WantedFlashing,      // () -> bool           — WANTED_STARS_ARE_FLASHING 057B
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -816,6 +822,12 @@ fn ident_to_native_func(s: &str) -> Option<NativeFunc> {
         "player_max_health_up"  => Some(NativeFunc::PlayerMaxHealthUp),
         "player_max_armor_up"   => Some(NativeFunc::PlayerMaxArmorUp),
         "player_max_armor"      => Some(NativeFunc::PlayerMaxArmor),
+        // Fase 6 grupo 3
+        "wanted_no_drop"        => Some(NativeFunc::WantedNoDrop),
+        "is_wanted"             => Some(NativeFunc::IsWanted),
+        "store_wanted"          => Some(NativeFunc::StoreWanted),
+        "wanted_multiplier"     => Some(NativeFunc::WantedMultiplier),
+        "wanted_flashing"       => Some(NativeFunc::WantedFlashing),
         _                => None,
     }
 }

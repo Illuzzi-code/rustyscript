@@ -400,6 +400,20 @@ mod tests {
     }
 
     #[test]
+    fn comandos_grupo3_wanted() {
+        let mut c = ScmCall::new(opcodes::IS_WANTED_LEVEL_GREATER);
+        c.arg_i32(0).arg_i32(2);
+        assert_eq!(&c.code()[..2], &[0x0F, 0x01]); // 0x010F
+        assert_eq!(c.code().len(), 2 + 5 + 5);
+
+        let mut level = 0i32;
+        let mut c = ScmCall::new(opcodes::STORE_WANTED_LEVEL);
+        c.arg_i32(0).out_i32(&mut level);
+        assert_eq!(&c.code()[..2], &[0xC0, 0x01]); // 0x01C0
+        assert_eq!(&c.code()[2..], &[PARAM_INT32, 0, 0, 0, 0, PARAM_LOCAL_VAR, 0, 0]);
+    }
+
+    #[test]
     fn layout_de_running_script() {
         assert_eq!(core::mem::size_of::<RunningScript>(), 0xE0);
         assert_eq!(core::mem::offset_of!(RunningScript, stack), 0x18);

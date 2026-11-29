@@ -79,6 +79,12 @@ pub fn call_native(func: &NativeFunc, args: &[Value]) -> Result<Value, VmError> 
         NativeFunc::PlayerMaxHealthUp    => native_player_float_cmd(opcodes::INCREASE_PLAYER_MAX_HEALTH, "INCREASE_PLAYER_MAX_HEALTH", args),
         NativeFunc::PlayerMaxArmorUp     => native_player_float_cmd(opcodes::INCREASE_PLAYER_MAX_ARMOUR, "INCREASE_PLAYER_MAX_ARMOUR", args),
         NativeFunc::PlayerMaxArmor       => native_player_max_armor(),
+        // Fase 6 grupo 3
+        NativeFunc::WantedNoDrop         => native_wanted_no_drop(args),
+        NativeFunc::IsWanted             => native_is_wanted(args),
+        NativeFunc::StoreWanted          => native_store_wanted(),
+        NativeFunc::WantedMultiplier     => native_wanted_multiplier(args),
+        NativeFunc::WantedFlashing       => native_wanted_flashing(),
         // Wait is handled directly by the VM's Opcode::Wait, never reaches here.
         NativeFunc::Wait => Err(VmError {
             msg: String::from("wait() must be compiled to Opcode::Wait"),
@@ -1048,6 +1054,75 @@ fn native_player_max_armor() -> Result<Value, VmError> {
     let value = unsafe { crate::player::get_max_armor() };
     crate::log!("CPlayerInfo::m_nMaxArmour -> {}", value);
     Ok(Value::Float(value))
+}
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// FASE 6 GRUPO 3 — WANTED COMPLETO
+// ════════════════════════════════════════════════════════════════════════════
+
+/// CWanted* del jugador 0 (cadena ped → CPlayerData → m_pWanted).
+unsafe fn wanted_ptr() -> *mut u8 {
+    let ped = crate::player::get_ped();
+    if ped.is_null() { return core::ptr::null_mut(); }
+    let data = (ped.add(crate::game::PED_OFFSET_PLAYER_DATA) as *const usize).read();
+    if data == 0 { return core::ptr::null_mut(); }
+    (data as *const usize).read() as *mut u8
+}
+
+/// Nivel de búsqueda actual (CWanted+0x2C).
+unsafe fn wanted_level() -> i32 {
+    let w = wanted_ptr();
+    if w.is_null() { return 0; }
+    (w.add(crate::game::CWANTED_OFFSET_WANTED_LEVEL) as *const u32).read().min(6) as i32
+}
+
+/// ALTER_WANTED_LEVEL_NO_DROP 0x010E — CWanted::SetWantedLevelNoDrop (0x562570,
+/// thiscall, ECX=CWanted*, RET 4). Solo sube el nivel.
+fn native_wanted_no_drop(args: &[Value]) -> Result<Value, VmError> {
+    let level = arg_i32(args, 0)?.clamp(0, 6);
+    unsafe {
+        let w = wanted_ptr();
+        if w.is_null() { return Err(VmError { msg: String::from("wanted: jugador no disponible"), line: 0 }); }
+        call_thiscall_1arg(crate::game::CWANTED_SET_WANTED_LEVEL_NO_DROP, w, level);
+    }
+    crate::log!("SCM ALTER_WANTED_LEVEL_NO_DROP({})", level);
+    Ok(Value::Nil)
+}
+
+/// IS_WANTED_LEVEL_GREATER 0x010F — nivel actual > n.
+fn native_is_wanted(args: &[Value]) -> Result<Value, VmError> {
+    let n = arg_i32(args, 0)?.clamp(0, 6);
+    let level = unsafe { wanted_level() };
+    let r = level > n;
+    crate::log!("wanted {} > {} -> {}", level, n, r);
+    Ok(Value::Bool(r))
+}
+
+/// STORE_WANTED_LEVEL 0x01C0 — devuelve el nivel actual.
+fn native_store_wanted() -> Result<Value, VmError> {
+    let level = unsafe { wanted_level() };
+    crate::log!("SCM STORE_WANTED_LEVEL -> {}", level);
+    Ok(Value::Int(level))
+}
+
+/// SET_WANTED_MULTIPLIER 0x03C7 — CWanted::m_fMultiplier (+0x14).
+fn native_wanted_multiplier(args: &[Value]) -> Result<Value, VmError> {
+    let v = arg_f32(args, 0)?.max(0.0);
+    unsafe {
+        let w = wanted_ptr();
+        if w.is_null() { return Err(VmError { msg: String::from("wanted: jugador no disponible"), line: 0 }); }
+        (w.add(crate::game::CWANTED_OFFSET_MULTIPLIER) as *mut f32).write(v);
+    }
+    crate::log!("SCM SET_WANTED_MULTIPLIER({})", v);
+    Ok(Value::Nil)
+}
+
+/// WANTED_STARS_ARE_FLASHING 0x057B — condición sin parámetros vía puente SCM.
+fn native_wanted_flashing() -> Result<Value, VmError> {
+    let cond = ScmCall::new(opcodes::WANTED_STARS_ARE_FLASHING).call().map_err(scm_err)?;
+    crate::log!("SCM WANTED_STARS_ARE_FLASHING -> {}", cond);
+    Ok(Value::Bool(cond))
 }
 
 #[cfg(test)]

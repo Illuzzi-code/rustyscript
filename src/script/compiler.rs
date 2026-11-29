@@ -709,7 +709,12 @@ impl Compiler {
                     | NativeFunc::PlayerArmorAdd
                     | NativeFunc::PlayerMaxHealthUp
                     | NativeFunc::PlayerMaxArmorUp
-                    | NativeFunc::PlayerMaxArmor => {} // allowed
+                    | NativeFunc::PlayerMaxArmor
+                    | NativeFunc::WantedNoDrop
+                    | NativeFunc::IsWanted
+                    | NativeFunc::StoreWanted
+                    | NativeFunc::WantedMultiplier
+                    | NativeFunc::WantedFlashing => {} // allowed
                 }
                 for arg in args {
                     self.emit_expr(arg, line)?;
@@ -796,5 +801,10 @@ fn native_arity(func: &NativeFunc) -> usize {
         NativeFunc::PlayerMaxHealthUp   => 1,
         NativeFunc::PlayerMaxArmorUp    => 1,
         NativeFunc::PlayerMaxArmor      => 0,
+        NativeFunc::WantedNoDrop         => 1,
+        NativeFunc::IsWanted             => 1,
+        NativeFunc::StoreWanted          => 0,
+        NativeFunc::WantedMultiplier     => 1,
+        NativeFunc::WantedFlashing       => 0,
     }
 }
