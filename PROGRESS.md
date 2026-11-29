@@ -286,4 +286,5 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | **Fase 5 básica ✅**: usuario confirma NUM5..NUM0; `camera_fixed` activa `point:true` para aplicar 015F+0160 juntos. 34 entradas `tested`, 20 tests. Catálogo/documentación actualizados. |
 | 2026-11-29 | **Investigación de Player completada**: `evidence/player.md` (262 comandos PLAYER, offsets y plan por fases). Sin nativas nuevas todavía. |
 | 2026-11-29 | **Fase 6 grupo 1 ✅ implementado**: `player_char/playing/alive/dead/control/invincible` vía SCM (índice 0), handle no borrable; test de codificación GET_PLAYER_CHAR; `PRUEBA-PLAYER.rscript`; catálogo 81 entradas, 21 tests. |
+| 2026-11-29 | Primera prueba Player: control/invincible/char/playing/dead OK; `player_alive()` false en `on start` (ped aún no activo). Script de prueba re-comprueba tras wait. |
 

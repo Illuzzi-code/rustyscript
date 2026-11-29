@@ -161,6 +161,9 @@ Orden de menor a mayor riesgo, reutilizando `ScmCall`:
    `player_alive()`, `player_dead()`, `player_control(on)`, `player_invincible(on)`.
    Todos pasan por `ScmCall` con índice 0 implícito; el handle de `player_char()` no se
    registra como borrable. Prueba: `scripts/PRUEBA-PLAYER.rscript`.
+   **Nota**: `player_alive()` puede devolver `false` si se llama en `on start`, porque
+   el CPed del jugador aún no está activo; la prueba vuelve a comprobarlo tras los
+   `wait()` ya dentro de partida.
 2. **Salud/armadura por opcode** (manteniendo los directos como fallback):
    `player_health_above()`, `player_armor_add()`, `player_max_health_up()`,
    `player_max_armor()`.
