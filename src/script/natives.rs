@@ -7,6 +7,8 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::compiler::{NativeFunc, Value};
+use super::opcodes;
+use super::scm::ScmCall;
 use super::vm::VmError;
 
 // ── Public dispatch ──────────────────────────────────────────────────────────
@@ -40,6 +42,12 @@ pub fn call_native(func: &NativeFunc, args: &[Value]) -> Result<Value, VmError> 
         NativeFunc::SetMaxWanted => native_set_max_wanted(args),
         // Coronas
         NativeFunc::DrawCorona => native_draw_corona(args),
+        // Puente SCM (Fase 3.6)
+        NativeFunc::ScmProbe     => native_scm_probe(),
+        NativeFunc::SpawnVehicle => native_spawn_vehicle(args),
+        NativeFunc::CreateActor  => native_create_actor(args),
+        NativeFunc::DeleteActor  => native_delete_actor(args),
+        NativeFunc::GiveWeapon   => native_give_weapon(args),
         // Wait is handled directly by the VM's Opcode::Wait, never reaches here.
         NativeFunc::Wait => Err(VmError {
             msg: String::from("wait() must be compiled to Opcode::Wait"),
@@ -599,6 +607,144 @@ fn native_draw_corona(args: &[Value]) -> Result<Value, VmError> {
             15.0_f32,                       // unused fadeout range
             0_u32, 0_u32,
         );
+    }
+    Ok(Value::Nil)
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// FASE 3.6 — NATIVAS A TRAVES DEL PUENTE SCM
+// ════════════════════════════════════════════════════════════════════════════
+//
+// Los handles son i32 opacos (el propio SCM los devuelve como int). Se registran
+// en una tabla interna para que delete_actor / give_weapon no acepten valores
+// arbitrarios del script. Ningún puntero se expone al lenguaje.
+
+const MAX_TRACKED: usize = 64;
+static mut TRACKED: [i32; MAX_TRACKED] = [-1; MAX_TRACKED];
+
+/// Registra un handle creado por el puente. Devuelve -1 si no hay slots libres.
+unsafe fn track_handle(h: i32) -> i32 {
+    if h == -1 { return -1; }
+    for slot in TRACKED.iter_mut() {
+        if *slot == -1 {
+            *slot = h;
+            return h;
+        }
+    }
+    -1
+}
+
+unsafe fn is_tracked(h: i32) -> bool {
+    h != -1 && TRACKED.iter().any(|v| *v == h)
+}
+
+unsafe fn untrack_handle(h: i32) {
+    for slot in TRACKED.iter_mut() {
+        if *slot == h { *slot = -1; return; }
+    }
+}
+
+fn scm_err(e: super::scm::ScmError) -> VmError {
+    VmError { msg: alloc::format!("error[E10]: SCM {:?}", e), line: 0 }
+}
+
+/// Prueba opt-in del puente: ejecuta WAIT 0 y devuelve true si el motor respondió.
+fn native_scm_probe() -> Result<Value, VmError> {
+    if !crate::config::SCM_PROBE_ENABLED {
+        return Err(VmError { msg: String::from("scm_probe desactivado (config::SCM_PROBE_ENABLED)"), line: 0 });
+    }
+    let cond = ScmCall::new(opcodes::WAIT)
+        .arg_i32(0)
+        .call()
+        .map_err(scm_err)?;
+    crate::log!("SCM probe: WAIT 0 -> cond={}", cond);
+    Ok(Value::Bool(cond))
+}
+
+/// Pide el modelo y comprueba si ya está cargado. Devuelve false la primera vez.
+unsafe fn ensure_model_loaded(model: i32) -> Result<bool, VmError> {
+    ScmCall::new(opcodes::REQUEST_MODEL)
+        .arg_i32(model)
+        .call()
+        .map_err(scm_err)?;
+    ScmCall::new(opcodes::HAS_MODEL_LOADED)
+        .arg_i32(model)
+        .call()
+        .map_err(scm_err)
+}
+
+/// spawn_vehicle(model) -> handle. Usa CREATE_CAR (0x00A5) en la posición real
+/// del jugador (CPlaceable::GetPosition). Si el modelo aún no cargó, devuelve -1
+/// y el script debe repetir la llamada en el siguiente frame.
+fn native_spawn_vehicle(args: &[Value]) -> Result<Value, VmError> {
+    let model = arg_i32(args, 0)?;
+    unsafe {
+        if !ensure_model_loaded(model)? { return Ok(Value::Int(-1)); }
+        let (x, y, z) = crate::player::get_position();
+        let mut handle = -1i32;
+        ScmCall::new(opcodes::CREATE_CAR)
+            .arg_i32(model)
+            .arg_f32(x).arg_f32(y).arg_f32(z)
+            .out_i32(&mut handle)
+            .call()
+            .map_err(scm_err)?;
+        let h = track_handle(handle);
+        crate::log!("SCM CREATE_CAR(model={}, {:.1},{:.1},{:.1}) -> {}", model, x, y, z, h);
+        Ok(Value::Int(h))
+    }
+}
+
+/// create_actor(model) -> handle. Usa CREATE_CHAR (0x009A) con pedType CIVMALE (4).
+fn native_create_actor(args: &[Value]) -> Result<Value, VmError> {
+    let model = arg_i32(args, 0)?;
+    unsafe {
+        if !ensure_model_loaded(model)? { return Ok(Value::Int(-1)); }
+        let (x, y, z) = crate::player::get_position();
+        let mut handle = -1i32;
+        ScmCall::new(opcodes::CREATE_CHAR)
+            .arg_i32(4)        // PED_TYPE_CIVMALE
+            .arg_i32(model)
+            .arg_f32(x).arg_f32(y).arg_f32(z)
+            .out_i32(&mut handle)
+            .call()
+            .map_err(scm_err)?;
+        let h = track_handle(handle);
+        crate::log!("SCM CREATE_CHAR(model={}, {:.1},{:.1},{:.1}) -> {}", model, x, y, z, h);
+        Ok(Value::Int(h))
+    }
+}
+
+/// delete_actor(handle) — DELETE_CHAR (0x009B), solo handles registrados.
+fn native_delete_actor(args: &[Value]) -> Result<Value, VmError> {
+    let handle = arg_i32(args, 0)?;
+    unsafe {
+        if !is_tracked(handle) {
+            return Err(VmError { msg: String::from("error[E12]: handle desconocido"), line: 0 });
+        }
+        ScmCall::new(opcodes::DELETE_CHAR)
+            .arg_i32(handle)
+            .call()
+            .map_err(scm_err)?;
+        untrack_handle(handle);
+        crate::log!("SCM DELETE_CHAR({})", handle);
+    }
+    Ok(Value::Nil)
+}
+
+/// give_weapon(handle, weapon, ammo) — GIVE_WEAPON_TO_CHAR (0x01B2).
+fn native_give_weapon(args: &[Value]) -> Result<Value, VmError> {
+    let handle = arg_i32(args, 0)?;
+    let weapon = arg_i32(args, 1)?;
+    let ammo   = arg_i32(args, 2)?;
+    unsafe {
+        if !is_tracked(handle) {
+            return Err(VmError { msg: String::from("error[E12]: handle desconocido"), line: 0 });
+        }
+        ScmCall::new(opcodes::GIVE_WEAPON_TO_CHAR)
+            .arg_i32(handle).arg_i32(weapon).arg_i32(ammo)
+            .call()
+            .map_err(scm_err)?;
+        crate::log!("SCM GIVE_WEAPON_TO_CHAR({}, weapon={}, ammo={})", handle, weapon, ammo);
     }
     Ok(Value::Nil)
 }

@@ -75,7 +75,7 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 | **Lenguaje `.rscript`** | Lexer, parser, compilador a bytecode y VM de pila propios, todo en Rust `no_std` + `alloc`. |
 | **Eventos** | `on start`, `on frame`, `on key <tecla>`, `on held <tecla>`. |
 | **Nativas del juego** | 25 funciones activas: jugador, HUD, hora, clima, spawns por truco, blips, wanted y coronas; más 8 campos de `player`. Catálogo completo en `docs/natives.toml`. |
-| **Puente SCM (experimental)** | 1475 opcodes catalogados + builder seguro de comandos (`opcodes.rs` / `scm.rs`). Núcleo testado; sin cablear al lenguaje todavía. |
+| **Puente SCM (Fase 3.6)** | 1475 opcodes catalogados + builder seguro (`opcodes.rs`/`scm.rs`) **cableado**: `spawn_vehicle`, `create_actor`, `delete_actor`, `give_weapon` y `scm_probe`. Handles opacos, sin punteros en el lenguaje. |
 | **Aislamiento de fallos** | Presupuesto de 2 ms por frame, pausa/reanudación y desactivación del script tras 3 errores en 5 s. Sin cerrar el juego. |
 | **Log** | `RustyMod.log` junto al `.asi`, con firmas, bytes del parche y trazas del intérprete. |
 | **Evidencia** | `docs/evidence/` con firmas de bytes, xrefs, VAs corregidas y nivel de confianza. |
@@ -91,7 +91,7 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 | **Fase 2** | Acceso al jugador, HUD, teclas y log | ✅ Completada — salud y armadura confirmadas en juego (F6/F7) |
 | **Fase 3** | Lenguaje RustyScript: lexer, parser, compilador, VM, loader y nativas | ✅ Implementada y ejecutándose en juego |
 | **Fase 3.5** | Blips, nivel de búsqueda y coronas | ✅ **Implementadas y validadas en juego** (29-11-2026) |
-| **Fase 3.6** | Puente SCM estilo plugin-sdk en Rust seguro | 🟡 **Núcleo implementado y testado**; sin cablear ni probar en juego |
+| **Fase 3.6** | Puente SCM estilo plugin-sdk en Rust seguro | 🟡 **Cableado y con tests (9)**; nativas nuevas pendientes de probar en juego |
 | **Fase 4** | Configuración por archivo `.toml`, distribución y pulido | ⬜ No iniciada |
 
 Evidencia de la fase actual (log real de una partida, `RustyMod.log`):
@@ -140,11 +140,13 @@ al objetivo). Resultados del primer arranque con `scripts/PRUEBA-RustyScript.rsc
 | F8 spawn Rhino | ✅ Inmediato (no tiene `wait()`) |
 | F10 / F12 `wait()` | ✅ `wait(ms) → pausado hasta N` y `wait cumplido → reanudando`, Hydra/Rhino aparecen **después** del segundo. `wait()` funciona por evento, no al inicio del script |
 | Corona cada frame | ✅ Sin `warn[W01]`: se desactivó la traza de `DrawCorona` y los args de nativas (`config::TRACE_NATIVE_ARGS=false`) |
+| `player.x/y/z` | 🟡 **Corregido** con `CPlaceable::GetPosition()` de plugin-sdk (antes leía `+0x44` → `(0,0,0)`); pendiente de confirmar con **F1** en `PRUEBA-FASE3-6.rscript` |
+| Fase 3.6 (`spawn_vehicle`/`create_actor`/`give_weapon`/`delete_actor`) | 🟡 Cableadas y con tests de empaquetado; pendientes de probar con NUM1..NUM4 |
 
-**Resultado final: todas las nativas activas y el núcleo del lenguaje validados en juego.**
-`docs/natives.toml` marca 23 entradas como `tested = true` (las confirmadas). El detalle de
-la corrección de VAs y la verificación por firma está en `docs/evidence/scm_bridge.md`
-y `PROGRESS.md`.
+**Resultado: Fase 3.5 y núcleo del lenguaje validados en juego; Fase 3.6 cableada y en validación.**
+`docs/natives.toml` marca 20 entradas como `tested = true` y 38 como activas. El detalle de
+la corrección de VAs, del puente y de la posición está en `docs/evidence/scm_bridge.md`,
+`docs/evidence/ped_position.md` y `PROGRESS.md`.
 
 ---
 
@@ -229,7 +231,8 @@ on key F2 {
 | Radar | `add_blip(x,y,z)`, `add_blip_sprite(x,y,z,sprite)`, `set_blip_colour(id,color)`, `set_blip_scale(id,size)`, `set_blip_sprite(id,sprite)`, `set_blip_display(id,mode)`, `remove_blip(id)` |
 | Wanted | `set_wanted(n)`, `clear_wanted()`, `set_max_wanted(n)` |
 | Efectos | `draw_corona(x,y,z,radius,r,g,b)` (llamar cada frame) |
-| Control | `wait(ms)` |
+| Control | `wait(ms)`, `scm_probe()` (opt-in, `config::SCM_PROBE_ENABLED`) |
+| Entidades (puente SCM) | `spawn_vehicle(model) -> handle`, `create_actor(model) -> handle`, `delete_actor(handle)`, `give_weapon(handle, weapon, ammo)` |
 
 Desactivada: `player.money` (confianza MEDIA, devuelve `0` hasta prueba en juego).
 

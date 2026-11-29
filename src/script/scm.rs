@@ -190,7 +190,7 @@ impl<'a> ScmCall<'a> {
 
     /// Ejecuta el comando. Devuelve el bit de condición (`m_bCondResult`).
     /// Debe llamarse desde el hilo principal del juego, con GTA SA ya iniciado.
-    pub fn call(mut self) -> Result<bool, ScmError> {
+    pub fn call(&mut self) -> Result<bool, ScmError> {
         if let Some(e) = self.error { return Err(e); }
 
         // Safety: GTA SA 1.0 US no tiene ASLR y estas dos VAs proceden de
@@ -315,6 +315,21 @@ mod tests {
         let mut c = ScmCall::new(opcodes::NOP);
         for out in outs.iter_mut() { c.out_i32(out); }
         assert_eq!(c.validation_error(), Some(ScmError::LocalVarOverflow));
+    }
+
+    #[test]
+    fn comandos_de_la_fase_36() {
+        let mut out = -1i32;
+        let mut c = ScmCall::new(opcodes::CREATE_CAR);
+        c.arg_i32(411).arg_f32(1.0).arg_f32(2.0).arg_f32(3.0).out_i32(&mut out);
+        assert_eq!(&c.code()[..2], &[0xA5, 0x00]); // CREATE_CAR
+        assert_eq!(c.code().len(), 2 + 5 + 5 + 5 + 5 + 3);
+        assert_eq!(c.validation_error(), None);
+
+        let mut c = ScmCall::new(opcodes::GIVE_WEAPON_TO_CHAR);
+        c.arg_i32(7).arg_i32(22).arg_i32(90);
+        assert_eq!(&c.code()[..2], &[0xB2, 0x01]); // 0x01B2 little-endian
+        assert_eq!(c.code().len(), 2 + 5 + 5 + 5);
     }
 
     #[test]

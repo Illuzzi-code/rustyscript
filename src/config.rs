@@ -21,3 +21,8 @@ pub const SCRIPT_FRAME_BUDGET_US: u64 = 2000;
 /// tres líneas por llamada llenaba el log y disparaba warn[W01] (15 ms/frame).
 /// Ponla a `true` solo para diagnosticar un nativo concreto.
 pub const TRACE_NATIVE_ARGS: bool = false;
+
+/// Habilita la nativa de prueba `scm_probe()` (Fase 3.6). Requiere llamarla
+/// desde un .rscript; por defecto desactivada para no ejecutar opcodes en juego
+/// sin querer. Ponla a true solo para validar el puente SCM.
+pub const SCM_PROBE_ENABLED: bool = false;

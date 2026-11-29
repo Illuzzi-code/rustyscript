@@ -502,24 +502,12 @@ fn load_field(f: &NativeField) -> Result<Value, VmError> {
             NativeField::Health      => Ok(Value::Float(crate::player::get_health())),
             NativeField::MaxHealth   => Ok(Value::Float(crate::player::get_max_health())),
             NativeField::Armor       => Ok(Value::Float(crate::player::get_armor())),
-            NativeField::X => {
-                let ped = crate::player::get_ped();
-                if ped.is_null() { return Err(VmError::new("error[E13]: player not available")); }
-                let v = (ped.add(crate::game::PED_OFFSET_X) as *const f32).read();
-                Ok(Value::Float(v))
-            }
-            NativeField::Y => {
-                let ped = crate::player::get_ped();
-                if ped.is_null() { return Err(VmError::new("error[E13]: player not available")); }
-                let v = (ped.add(crate::game::PED_OFFSET_Y) as *const f32).read();
-                Ok(Value::Float(v))
-            }
-            NativeField::Z => {
-                let ped = crate::player::get_ped();
-                if ped.is_null() { return Err(VmError::new("error[E13]: player not available")); }
-                let v = (ped.add(crate::game::PED_OFFSET_Z) as *const f32).read();
-                Ok(Value::Float(v))
-            }
+            // CPlaceable::GetPosition() de plugin-sdk: usar m_matrix->pos cuando
+            // existe matriz; si no, m_placement.m_vPosn. Antes se leía +0x44
+            // (campo de CEntity), que devolvía ~0 en partida.
+            NativeField::X => Ok(Value::Float(crate::player::get_position().0)),
+            NativeField::Y => Ok(Value::Float(crate::player::get_position().1)),
+            NativeField::Z => Ok(Value::Float(crate::player::get_position().2)),
             NativeField::Money => {
                 // MEDIA confidence — returns 0 until verified in-game
                 Ok(Value::Int(0))

@@ -1,46 +1,61 @@
-# CPed position offsets (CPlaceable::CMatrix)
+# Posición del jugador — `CPlaceable::GetPosition()`
 
-| Campo               | Valor                                               |
-|---------------------|-----------------------------------------------------|
-| Offset X            | `+0x44` (f32)                                       |
-| Offset Y            | `+0x48` (f32)                                       |
-| Offset Z            | `+0x4C` (f32)                                       |
-| Nivel de confianza  | **ALTA**                                            |
-| Prueba en juego     | Pendiente                                           |
+**Corregido 2026-11-29 tras prueba en juego.** La ficha anterior afirmaba que
+`player.x/y/z` estaban en `CPed+0x44/0x48/0x4C` basándose en un `LEA EAX,[ECX+0x44]`
+de `0x404460`. En partida eso devolvía `~0` y los blips/coronas aparecían en
+`(0,0,0)`. El `+0x44` pertenece a otro objeto (no a la posición del `CPed` del jugador).
 
-## Evidencia
+## Fuente correcta: plugin-sdk
 
-### CPlaceable::GetPosition @ 0x404460
-```
-8D 41 44    LEA EAX, [ECX+0x44]
-C3          RET
-```
-Función de 4 bytes: retorna un puntero al campo `+0x44` del objeto.
-Usada con `ECX = ped_ptr` en código de movimiento de NPCs y jugador.
+`plugin_sa/game_sa/CPlaceable.h`:
 
-### Accesos FLD/FSTP a [reg+0x44]
-Búsqueda de `D9 40 44` (FLD [EAX+0x44]): 5 hits en .text, todos en contextos
-donde X, Y, Z se leen juntos (`+0x44`, `+0x48`, `+0x4C`):
-```
-0x407F53: D9 40 44 D9 40 48 D9 40 4C  → FLD X; FLD Y; FLD Z
-0x40B677: D9 40 48 D9 40 44 ...        → acceso a los tres juntos
-```
-Patrón consistente con `CMatrix.pos.x/y/z`.
+```cpp
+CSimpleTransform m_placement;   // offset 0x04
+CMatrixLink     *m_matrix;      // offset 0x14
 
-### SetPosn @ 0x4A50C1
+inline const CVector& GetPosition() const {
+    return m_matrix ? m_matrix->GetPosition() : m_placement.m_vPosn;
+}
+VALIDATE_OFFSET(CPlaceable, m_placement, 0x4);
+VALIDATE_OFFSET(CPlaceable, m_matrix, 0x14);
 ```
-8B 4C 24 04    MOV ECX, [ESP+4]      ; this ptr
-D9 58 44       FSTP [EAX+0x44]       ; store X
-8B 54 24 08    MOV EDX, [ESP+8]
-89 48 48       MOV [EAX+0x48], ECX   ; store Y
-89 50 4C       MOV [EAX+0x4C], EDX   ; store Z
-```
-Escritura directa a los tres offsets consecutivos.
 
-### Lectura en Rust
+`plugin_sa/game_sa/CMatrix.h`:
+
+```cpp
+VALIDATE_OFFSET(CMatrix, pos, 0x30);
+```
+
+`CPed` hereda `CPhysical → CEntity → CPlaceable`, así que el `CPlaceable` está en la
+misma base del `CPed` devuelto por `player::get_ped()`.
+
+| Campo | Offset | Uso |
+|---|---:|---|
+| `m_placement.m_vPosn` | `ped+0x04` | posición si **no** hay matriz |
+| `m_matrix` | `ped+0x14` | `CMatrixLink*`; si no es null manda |
+| `m_matrix->pos` | `*m_matrix + 0x30` | **posición real** (x, y, z contiguos) |
+
+## Implementación en Rust (`src/player.rs`)
+
 ```rust
-let ped: *mut u8 = get_ped();
-let x = (ped.add(0x44) as *const f32).read();
-let y = (ped.add(0x48) as *const f32).read();
-let z = (ped.add(0x4C) as *const f32).read();
+let matrix = (ped.add(0x14) as *const usize).read();
+let (base, off) = if matrix es plausible {
+    (matrix as *mut u8, 0x30)   // m_matrix->pos
+} else {
+    (ped, 0x04)                 // m_placement.m_vPosn
+};
+x = read_float(base, off);
+y = read_float(base, off + 4);
+z = read_float(base, off + 8);
 ```
+
+Se valida que el puntero de matriz esté en el rango del heap del juego antes de
+desreferenciarlo. `src/script/vm.rs` usa esta función para `player.x/y/z`, por lo que
+`add_blip(player.x, player.y, player.z)` y `draw_corona` leen la posición **en el
+momento de la llamada** (dentro del handler de la tecla), no al cargar el script.
+
+## Verificación pendiente
+
+Pulsar **F1** con `scripts/PRUEBA-FASE3-6.rscript`: `RustyMod.log` debe mostrar
+`add_blip(x,y,z)` con coordenadas acordes a la posición del jugador (no `0,0,0`).
+Una vez confirmado, marcar `player.x/y/z` como `tested = true` en `docs/natives.toml`.

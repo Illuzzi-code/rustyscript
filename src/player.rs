@@ -8,6 +8,7 @@ use crate::game::{
     CWORLD_PLAYERS,
     PED_OFFSET_HEALTH, PED_OFFSET_MAX_HEALTH, PED_OFFSET_ARMOR,
     PLAYERINFO_OFFSET_MONEY,
+    PLACEABLE_OFFSET_MATRIX, PLACEABLE_OFFSET_POS, MATRIX_OFFSET_POS,
 };
 use crate::log;
 
@@ -26,6 +27,29 @@ pub unsafe fn get_ped() -> *mut u8 {
     // 2ª deref: CPlayerInfo[0]+0x00 contiene el puntero al CPed
     let ped_ptr = (player_info_base as *const usize).read();
     ped_ptr as *mut u8
+}
+
+/// Posición real del ped siguiendo `CPlaceable::GetPosition()` de plugin-sdk:
+/// si `m_matrix` (ped+0x14) no es null, usar `m_matrix->pos` (+0x30);
+/// si es null, usar `m_placement.m_vPosn` (ped+0x04).
+/// Devuelve (0,0,0) si no hay jugador o el puntero de matriz no es plausible.
+#[inline]
+pub unsafe fn get_position() -> (f32, f32, f32) {
+    let ped = get_ped();
+    if ped.is_null() { return (0.0, 0.0, 0.0); }
+
+    let matrix = (ped.add(PLACEABLE_OFFSET_MATRIX) as *const usize).read();
+    let (base, off) = if matrix >= 0x10000 && matrix <= 0xF0000000 {
+        (matrix as *mut u8, MATRIX_OFFSET_POS)
+    } else {
+        (ped, PLACEABLE_OFFSET_POS)
+    };
+
+    (
+        read_float(base, off),
+        read_float(base, off + 4),
+        read_float(base, off + 8),
+    )
 }
 
 /// Devuelve true si el jugador está disponible (ped != null, salud > 0).

@@ -85,10 +85,15 @@ pub const PED_OFFSET_MAX_HEALTH: usize = 0x544;
 /// CPed::m_fArmor (f32) — confirmado in-game: 0.0→100.0
 pub const PED_OFFSET_ARMOR:      usize = 0x548;
 
-/// CPlaceable posición X (f32) — confirmado por LEA EAX,[ECX+0x44]
-pub const PED_OFFSET_X: usize = 0x44;
-pub const PED_OFFSET_Y: usize = 0x48;
-pub const PED_OFFSET_Z: usize = 0x4C;
+/// CPlaceable::m_placement.m_vPosn — posición cuando NO hay matriz asignada.
+/// Fuente: plugin_sa/game_sa/CPlaceable.h (VALIDATE_OFFSET m_placement 0x4).
+pub const PLACEABLE_OFFSET_POS: usize = 0x04;
+
+/// CPlaceable::m_matrix (CMatrixLink*) — si no es null, la posición real está
+/// en `m_matrix->pos` (CMatrix.h: VALIDATE_OFFSET pos 0x30), no en m_placement.
+/// plugin-sdk: `GetPosition() { return m_matrix ? m_matrix->GetPosition() : m_placement.m_vPosn; }`
+pub const PLACEABLE_OFFSET_MATRIX: usize = 0x14;
+pub const MATRIX_OFFSET_POS: usize = 0x30;
 
 /// CPlayerPed::m_pPlayerData — puntero a CPlayerData (u32 ptr).
 /// Solo válido en peds de jugador.  Deref: [ped+0x480] = CPlayerData*.

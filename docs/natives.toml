@@ -5,8 +5,8 @@
 #                   src/script/natives.rs y src/script/vm.rs
 # Referencia de ingeniería inversa: BASE-PARA-PROGRAMAR/ (plugin-sdk, NO versionado)
 #
-# Estado: 53 entradas en total
-#         33 activas (25 funciones + 8 campos de player)
+# Estado: 58 entradas en total
+#         38 activas (30 funciones + 8 campos de player; incluye 5 del puente SCM)
 #         20 desactivadas: player.money (confianza MEDIA) + 19 planificadas/documentadas
 #
 # Campos:
@@ -83,7 +83,7 @@ confidence  = "high"
 active      = true
 evidence    = "docs/evidence/ped_position.md"
 sdk_ref     = "plugin_sa/game_sa/CPed.h (m_vecPos)"
-tested      = true
+tested      = false
 note        = "Solo lectura en v0.1."
 
 [[native]]
@@ -96,7 +96,8 @@ confidence  = "high"
 active      = true
 evidence    = "docs/evidence/ped_position.md"
 sdk_ref     = "plugin_sa/game_sa/CPed.h (m_vecPos)"
-tested      = true
+note        = "Corregido 29-11-2026: usar CPlaceable::GetPosition (m_matrix->pos o m_placement.m_vPosn), no ped+0x44. Pendiente de confirmar con F1."
+tested      = false
 
 [[native]]
 name        = "player.z"
@@ -108,7 +109,8 @@ confidence  = "high"
 active      = true
 evidence    = "docs/evidence/ped_position.md"
 sdk_ref     = "plugin_sa/game_sa/CPed.h (m_vecPos)"
-tested      = true
+note        = "Corregido 29-11-2026: usar CPlaceable::GetPosition (m_matrix->pos o m_placement.m_vPosn), no ped+0x44. Pendiente de confirmar con F1."
+tested      = false
 
 [[native]]
 name        = "player.wanted_level"
@@ -725,4 +727,71 @@ active      = false
 evidence    = "docs/evidence/wanted.md"
 sdk_ref     = "plugin_sa/game_sa/CWanted.h / CWanted::IsWantedLevelGreater"
 note        = "Comparar nivel < CWanted->m_nWantedLevel (+0x2C). Índices <0 usan PlayerInFocus."
+tested      = false
+
+# ── Fase 3.6 — comandos SCM a traves del puente (handles opacos como int) ──
+
+[[native]]
+name        = "scm_probe"
+address     = "scm:0x0001"
+convention  = "scm_handler"
+signature   = "fn() -> bool"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/scm_bridge.md"
+sdk_ref     = "shared/extensions/ScriptCommands.h / Commands::WAIT"
+sdk_command = "0x10001 (WAIT 0)"
+note        = "Prueba opt-in del puente: requiere config::SCM_PROBE_ENABLED=true. Llama WAIT 0 y devuelve m_bCondResult."
+tested      = false
+
+[[native]]
+name        = "spawn_vehicle"
+address     = "scm:0x00A5"
+convention  = "scm_handler"
+signature   = "fn(model: int) -> handle"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/scm_bridge.md"
+sdk_ref     = "plugin_sa/game_sa/CCarCtrl.h / Commands::CREATE_CAR"
+sdk_command = "0x100A5"
+note        = "REQUEST_MODEL 0x0247 + HAS_MODEL_LOADED 0x0248 + CREATE_CAR en player.x/y/z. Devuelve -1 hasta que el modelo este cargado; handle registrado internamente."
+tested      = false
+
+[[native]]
+name        = "create_actor"
+address     = "scm:0x009A"
+convention  = "scm_handler"
+signature   = "fn(model: int) -> handle"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/scm_bridge.md"
+sdk_ref     = "plugin_sa/game_sa/CPools.h / Commands::CREATE_CHAR"
+sdk_command = "0x1009A"
+note        = "PED_TYPE_CIVMALE (4) + modelo + posicion real del jugador. Devuelve -1 hasta que el modelo este cargado."
+tested      = false
+
+[[native]]
+name        = "delete_actor"
+address     = "scm:0x009B"
+convention  = "scm_handler"
+signature   = "fn(handle: int)"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/scm_bridge.md"
+sdk_ref     = "plugin_sa/game_sa/CPools.h / Commands::DELETE_CHAR"
+sdk_command = "0x1009B"
+note        = "Solo acepta handles creados por create_actor en esta sesion (tabla interna de 64 slots)."
+tested      = false
+
+[[native]]
+name        = "give_weapon"
+address     = "scm:0x01B2"
+convention  = "scm_handler"
+signature   = "fn(handle: int, weapon: int, ammo: int)"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/scm_bridge.md"
+sdk_ref     = "plugin_sa/game_sa/CPed.h / Commands::GIVE_WEAPON_TO_CHAR"
+sdk_command = "0x101B2"
+note        = "Solo acepta handles registrados por el puente. Arma 22 = pistol, 90 = minigun."
 tested      = false

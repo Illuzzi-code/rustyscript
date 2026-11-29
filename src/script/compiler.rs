@@ -673,7 +673,13 @@ impl Compiler {
                     | NativeFunc::ClearWanted
                     | NativeFunc::SetMaxWanted
                     // Coronas
-                    | NativeFunc::DrawCorona => {} // allowed
+                    | NativeFunc::DrawCorona
+                    // Puente SCM (Fase 3.6)
+                    | NativeFunc::ScmProbe
+                    | NativeFunc::SpawnVehicle
+                    | NativeFunc::CreateActor
+                    | NativeFunc::DeleteActor
+                    | NativeFunc::GiveWeapon => {} // allowed
                 }
                 for arg in args {
                     self.emit_expr(arg, line)?;
@@ -724,5 +730,11 @@ fn native_arity(func: &NativeFunc) -> usize {
         NativeFunc::SetMaxWanted    => 1,  // max level (0..6)
         // Coronas
         NativeFunc::DrawCorona      => 7,  // x, y, z, radius, r, g, b
+        // Puente SCM (Fase 3.6)
+        NativeFunc::ScmProbe        => 0,
+        NativeFunc::SpawnVehicle    => 1,  // model
+        NativeFunc::CreateActor     => 1,  // model
+        NativeFunc::DeleteActor     => 1,  // handle
+        NativeFunc::GiveWeapon      => 3,  // handle, weapon, ammo
     }
 }

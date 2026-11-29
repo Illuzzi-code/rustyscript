@@ -15,19 +15,19 @@
 
 | Métrica | Valor |
 |---|---|
-| Compilación release `i686-pc-windows-msvc` | ✅ OK — `rustymod.dll`, 134.144 bytes |
-| Tests automatizados (`cargo test --target i686-pc-windows-msvc`) | ✅ **7 tests, 0 fallos** (empaquetado SCM y layout) |
-| Nativas activas | **25 funciones + 8 campos de `player`** (33 entradas en `natives.toml`) |
+| Compilación release `i686-pc-windows-msvc` | ✅ OK — `rustymod.dll`, 138.240 bytes |
+| Tests automatizados (`cargo test --target i686-pc-windows-msvc`) | ✅ **9 tests, 0 fallos** (empaquetado SCM, layout y comandos de la Fase 3.6) |
+| Nativas activas | **30 funciones + 8 campos de `player`** (38 entradas en `natives.toml`) |
 | Entradas planificadas / desactivadas | 20 (19 documentadas + `player.money`) |
 | Opcodes GTA SA en plugin-sdk (referencia) | **1.475** (`ScriptCommandNames.h`) |
 | Opcodes portados a Rust (`src/script/opcodes.rs`) | ✅ **1.475** constantes + `by_name()` |
-| Cobertura de opcodes *usables desde `.rscript`* | **~1,7 %** (25/1475) — el puente aún no está cableado |
+| Cobertura de opcodes *usables desde `.rscript`* | **~2,0 %** (30/1475) — 5 nativas ya pasan por `ScmCall` |
 | Eventos del juego con hook | 1 (`on frame`) vs ~30 en `plugin-sdk Events.h` |
 | Versiones de juego soportadas | 1 (GTA SA 1.0 US, VAs fijas) |
-| Validación en juego | ✅ **Completa**: hook, eventos, todas las nativas activas, `wait()` y mensajes |
-| Catálogo con `tested = true` | **23 de 53 entradas** (las confirmadas en partida) |
-| Avance global estimado vs CLEO/Sanny Builder completo | **≈29 % completado · ≈71 % restante** |
-| Avance estimado vs "lenguaje útil para mods comunes" | **≈68 % completado · ≈32 % restante** |
+| Validación en juego | ✅ Fase 3.5 completa; 🟡 Fase 3.6 y `player.x/y/z` en validación |
+| Catálogo con `tested = true` | **20 de 58 entradas** (posiciones a la espera de F1) |
+| Avance global estimado vs CLEO/Sanny Builder completo | **≈32 % completado · ≈68 % restante** |
+| Avance estimado vs "lenguaje útil para mods comunes" | **≈72 % completado · ≈28 % restante** |
 
 ---
 
@@ -39,12 +39,12 @@ Ponderación de areas (juicio técnico, no una medida automática):
 |---|---:|---:|---:|
 | Núcleo del lenguaje (lexer / parser / compiler / VM) | 20 % | 75 % | 15,0 % |
 | Superficie nativa / opcodes | 30 % | 2 % | 0,6 % |
-| Hooking y eventos (incluye puente SCM implementado) | 15 % | 20 % | 3,0 % |
+| Hooking y eventos (incluye puente SCM **cableado**) | 15 % | 35 % | 5,3 % |
 | Compatibilidad con ecosistema CLEO (`.cs`, `0Axx`) | 15 % | 7 % | 1,1 % |
 | Multi-versión / multi-juego | 5 % | 0 % | 0,0 % |
 | Documentación y evidencia | 5 % | 95 % | 4,8 % |
-| Tooling / tests / CLI | 10 % | 45 % | 4,5 % |
-| **Total** | **100 %** | — | **≈29 %** |
+| Tooling / tests / CLI | 10 % | 50 % | 5,0 % |
+| **Total** | **100 %** | — | **≈32 %** |
 
 Interpretación: el núcleo del lenguaje, el hook y la evidencia son sólidos, y ahora
 también lo está el **mecanismo** para hablar con el intérprete SCM del juego (1475 IDs
@@ -52,7 +52,8 @@ portados + builder testado). Lo que falta no es ya "saber cómo", sino **conecta
 validarlo**: el puente no se llama desde ninguna nativa, las VAs ya se contrastaron con
 firma en el `gta_sa.exe` instalado (2026-11-29) pero **ningún opcode se ha ejecutado
 todavía en juego**, y solo existe un evento de entrada. Por eso el porcentaje
-sube de ≈25 % a ≈29 % tras la validación en juego, pero sigue lejos del 100 %.
+sube a ≈32 % con el puente cableado, pero sigue lejos del 100 %: solo 30 de 1475
+opcodes son invocables y queda un solo evento de entrada.
 
 ---
 
@@ -65,7 +66,7 @@ sube de ≈25 % a ≈29 % tras la validación en juego, pero sigue lejos del 100
 | 2 | Jugador, HUD, teclas y log | ✅ Completada — F6/F7 confirmados |
 | 3 | Lexer, parser, compilador, VM, loader y nativas base | ✅ Implementada y ejecutándose |
 | 3.5 | Blips, wanted y coronas | ✅ **Completada y validada en juego** (sprite 41, wanted sin crash, corona sin W01) |
-| 3.6 | Puente a comandos SCM (estilo `Command<Commands::X>()`) | 🟡 **Núcleo listo** (1475 IDs + builder + 7 tests); cableado y prueba en juego pendientes |
+| 3.6 | Puente a comandos SCM (estilo `Command<Commands::X>()`) | 🟡 **Cableado**: 5 nativas vía `ScmCall`, handles opacos, 9 tests; validación en juego pendiente |
 | 4 | Config `.toml`, CLI, distribución y pulido | ⬜ No iniciada |
 
 ---
@@ -84,29 +85,36 @@ sube de ≈25 % a ≈29 % tras la validación en juego, pero sigue lejos del 100
   las correctas son `0x562470` / `0x562570` / `0x561E70` / `0x609F10`. Esto causaba el
   access violation al pulsar F4. `set_wanted()` ahora entra por `CPlayerPed::SetWantedLevel`
   (`0x609F10`, igual que plugin-sdk), que resuelve la cadena internamente.
-- **Validación en juego parcial**: hook con trampolino de CLEO, F6/F7/F9, `show_help`,
-  `show_message`, reloj/clima y spawns funcionan. F3 crea blip (sprite 1 → en blanco,
-  usar 41). F4 crasheó con las VAs erróneas; corregido, pendiente de re-prueba.
-  `wait()` ✅ confirmado con F10/F12 (`pausado hasta N` → `reanudando` → spawn posterior).
-  Todas las nativas activas responden en juego; 23 entradas del catálogo marcadas `tested`.
+- **Validación en juego (Fase 3.5 ✅)**: hook con trampolino de CLEO, F6/F7/F9,
+  `show_help`, `show_message`, reloj/clima, blips (sprite 41), F4/F5 wanted sin crash,
+  spawns y `wait()` (F10/F12: `pausado hasta N` → `reanudando` → spawn posterior).
+  20 entradas del catálogo marcadas `tested`.
+- **Posición del jugador corregida**: `player.x/y/z` usaban `ped+0x44` (campo de
+  CEntity) y devolvían `(0,0,0)`. Ahora siguen `CPlaceable::GetPosition()` de plugin-sdk
+  (`m_matrix->pos` en `+0x30`, o `m_placement.m_vPosn` en `+0x04`). Ficha actualizada en
+  `docs/evidence/ped_position.md`; pendiente de confirmar con F1.
 - **Puente SCM (Fase 3.6)**: `src/script/opcodes.rs` con 1475 IDs y `by_name()`,
   `src/script/scm.rs` con `ScmCall` (builder de argumentos, `CRunningScript` `#[repr(C)]`
   de 0xE0 bytes, `Init` + `ProcessOneCommand` por `__thiscall`, copia segura de salidas).
   VAs: `0x4648E0` / `0x469EB0` según plugin-sdk. Ficha: `docs/evidence/scm_bridge.md`.
-- **Tests**: 7 tests unitarios en `cargo test --target i686-pc-windows-msvc`
-  (IDs, empaquetado de tipos, cadenas Pascal, índices de variables locales, límites y layout).
+- **Fase 3.6 cableada**: 5 nativas nuevas pasan por `ScmCall` (WAIT, REQUEST_MODEL,
+  HAS_MODEL_LOADED, CREATE_CAR, CREATE_CHAR, DELETE_CHAR, GIVE_WEAPON_TO_CHAR) con
+  handles opacos validados por tabla interna y posición leída al momento de la llamada.
+- **Tests**: 9 tests unitarios en `cargo test --target i686-pc-windows-msvc`
+  (IDs, empaquetado de tipos, cadenas Pascal, índices de variables locales, límites,
+  comandos CREATE_CAR/GIVE_WEAPON_TO_CHAR y layout).
   El harness de tests ya no entra en conflicto con el panic handler ni el allocator del `.asi`.
 - **Evidencia**: 15 fichas en `docs/evidence/` (14 anteriores + `scm_bridge.md`) con firmas, xrefs y confianza; tools Python
   de verificación (`tools/verify_all.py`).
 - **Documentación sincronizada en esta sesión**: `README.md`, `docs/natives.toml`,
-  `docs/evidence/scm_bridge.md` y este `PROGRESS.md`; catálogo validado con `tomllib`
-  (53 entradas).
+  `docs/evidence/scm_bridge.md`, `docs/evidence/ped_position.md` y este `PROGRESS.md`;
+  catálogo validado con `tomllib` (58 entradas).
 
 ---
 
 ## 5. Lo que falta, por prioridad
 
-### P0 — Puente SCM seguro 🟡 NÚCLEO HECHO, CABLEADO PENDIENTE
+### P0 — Puente SCM seguro 🟡 CABLEADO, VALIDACIÓN EN JUEGO PENDIENTE
 
 Inspirado en `BASE-PARA-PROGRAMAR/shared/extensions/ScriptCommands.h` y
 `examples/ScriptCommands/ScriptCommands.cpp`, pero adaptado a Rust y al modelo seguro:
@@ -120,18 +128,22 @@ Inspirado en `BASE-PARA-PROGRAMAR/shared/extensions/ScriptCommands.h` y
 3. ✅ Implementar `ScmCall::call()`: empaqueta el bytecode, llama `Init` y
    `ProcessOneCommand` con `__thiscall`, copia `m_aLocalVars` a variables Rust (`out_i32`,
    `out_f32`) y devuelve `m_bCondResult`. Límites: 32 LVars, 255 bytes de cadena, 1 KiB
-   de bytecode. 7 tests unitarios del empaquetado y del layout.
-4. ⬜ Exponerlo al lenguaje como una familia controlada, **sin punteros crudos**:
-   antes hace falta un tipo `handle` opaco con tabla de validación y generación.
+   de bytecode. **9 tests** unitarios del empaquetado, layout y comandos SA.
+4. ✅ Exponerlo al lenguaje como una familia controlada, **sin punteros crudos**:
+   `spawn_vehicle`, `create_actor`, `delete_actor`, `give_weapon` y `scm_probe` devuelven
+   handles `i32` opacos registrados en una tabla interna de 64 slots; las funciones que
+   consumen handles rechazan los que no creó el puente. Falta el tipo `handle` con
+   generación en la propia gramática (hoy son `int`).
 5. ⬜ Migrar las 25 nativas actuales al puente cuando el equivalente SCM exista,
    manteniendo las llamadas directas solo donde el opcode no cubra (ej. precisión de VAs).
+   No se migró `show_message` para no romper lo ya validado.
 
 **Bloqueo actual (por decisión, no por error)**: las VAs `0x4648E0` / `0x469EB0`
 ✅ **ya están verificadas** contra `D:\Grand Theft Auto San Andreas\gta_sa.exe`
 (SHA-256 `F01A00CE…343AC`, el objetivo exacto): `Init` entra por un trampolino de 5 bytes
 a su implementación real en HOODLUM (`0x15626B0`) y `ProcessOneCommand` lee el opcode
-desde `[ECX+0x14]`. Detalle en `docs/evidence/scm_bridge.md`. Falta todavía probar un opcode
-real en partida antes de migrar nativas.
+desde `[ECX+0x14]`. Detalle en `docs/evidence/scm_bridge.md`. Falta probar en partida
+los opcodes de las 5 nativas nuevas con `scripts/PRUEBA-FASE3-6.rscript` (NUM1..NUM4).
 
 **Entregable pendiente**: `create_actor`, `delete_actor`, `spawn_vehicle(model,x,y,z)`,
 `give_weapon` y `show_message` funcionando vía opcode. El entregable ya completado es
@@ -232,3 +244,4 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | Verificación en `D:\Grand Theft Auto San Andreas\gta_sa.exe`: SHA-256 idéntico al objetivo; `Init` (trampolino → `0x15626B0`) y `ProcessOneCommand` confirmados por bytes y xrefs. Despliegue de `rustymod.asi` y scripts `PRUEBA-RustyScript.rscript` / `LEEME-PRUEBAS.txt` en esa instalación. |
 | 2026-11-29 | Primer arranque real: hook y F6/F7/F9/F2/F3/F8 OK; F4 crash por VAs de wanted bajadas `0xC00` → corregidas a `0x562470`/`0x562570`/`0x561E70`/`0x609F10` y `set_wanted` vía `CPlayerPed::SetWantedLevel`. Sprite de blip 41. Log de `DrawCorona` desactivado por defecto. Añadido `PRUEBA-WAIT.rscript` (F12) y trazas wait/resume. |
 | 2026-11-29 | **Validación completa en juego**: F4/F5 sin crash, F10/F12 con pause→resume→spawn posterior, coronas sin `warn[W01]`, mensajes visibles. 23 entradas de `natives.toml` marcadas `tested=true`. Fase 3.5 ✅; porcentaje revisado a ≈29 % (útil para mods ≈68 %). |
+| 2026-11-29 | Fase 3.6 cableada: `scm_probe`, `spawn_vehicle`, `create_actor`, `delete_actor`, `give_weapon` vía `ScmCall`; handles opacos con tabla; 9 tests. Corregido `player.x/y/z` con `CPlaceable::GetPosition()` de plugin-sdk (antes `(0,0,0)`). Catálogo 58 entradas, ≈32 % global. |

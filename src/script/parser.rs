@@ -120,6 +120,12 @@ pub enum NativeFunc {
     SetMaxWanted,
     // Coronas
     DrawCorona,
+    // Fase 3.6 — comandos SCM a traves del puente (handles opacos como i32)
+    ScmProbe,        // prueba opt-in del puente: WAIT 0
+    SpawnVehicle,    // (model: int) -> handle
+    CreateActor,     // (model: int) -> handle
+    DeleteActor,     // (handle: int)
+    GiveWeapon,      // (handle: int, weapon: int, ammo: int)
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -735,6 +741,12 @@ fn ident_to_native_func(s: &str) -> Option<NativeFunc> {
         "set_max_wanted" => Some(NativeFunc::SetMaxWanted),
         // Coronas
         "draw_corona"    => Some(NativeFunc::DrawCorona),
+        // Puente SCM (Fase 3.6)
+        "scm_probe"      => Some(NativeFunc::ScmProbe),
+        "spawn_vehicle"  => Some(NativeFunc::SpawnVehicle),
+        "create_actor"   => Some(NativeFunc::CreateActor),
+        "delete_actor"   => Some(NativeFunc::DeleteActor),
+        "give_weapon"    => Some(NativeFunc::GiveWeapon),
         _                => None,
     }
 }
