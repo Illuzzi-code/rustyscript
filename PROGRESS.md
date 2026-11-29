@@ -270,4 +270,5 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | Fix parser: parse_arg_list ignora Newline dentro de argumentos (llamadas multilínea como camera_fixed(...)); nuevo test; 20 tests. |
 | 2026-11-29 | Fix cámara fija: `015F` solo dura un frame; `CameraState` + `tick_camera()` reaplican 015F/0160 cada frame hasta restore; 2 tests de estado (19 total). |
 | 2026-11-29 | Investigación 015F+0160 en el binario: 015F = SetCamPositionForFixedMode(pos, upOffset=0,0,0) + TakeControl(switch=2, who=1); 0160 = TakeControl(punto, switch, who=1). RustyScript envía up-offset en 0 y aplica ambos cada frame; 20 tests. |
+| 2026-11-29 | Fix final cámara: `camera_fixed` activa también `point: true`; `tick_camera` aplica 015F **y** 0160 cada frame. Antes solo se aplicaba 015F y el jugador recuperaba el control. |
 

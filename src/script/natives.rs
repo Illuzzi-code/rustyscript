@@ -846,7 +846,9 @@ fn native_camera_fixed(args: &[Value]) -> Result<Value, VmError> {
         target[i] = arg_f32(args, i + 3)?;
     }
     unsafe {
-        CAMERA_STATE = CameraState { fixed: true, pos, target, point: false, point_mode: 2 };
+        // 015F y 0160 DEBEN aplicarse juntos: 015F pone la posición (source) y
+        // 0160 toma el control con el punto de mira (who=1, mode FIXED).
+        CAMERA_STATE = CameraState { fixed: true, pos, target, point: true, point_mode: 2 };
         tick_camera();
     }
     crate::log!("SCM SET_FIXED_CAMERA_POSITION (persistente)");
