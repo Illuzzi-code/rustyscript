@@ -798,7 +798,7 @@ active = true
 evidence = "docs/evidence/cinematics.md"
 sdk_ref = "plugin_sa/game_sa/CCamera.h / Commands::SET_FIXED_CAMERA_POSITION"
 sdk_command = "0x1015F"
-note = "6 floats: posicion de camara y punto al que mira. El opcode solo dura un frame; RustyScript reaplica 015F/0160 cada frame hasta camera_restore()/camera_restore_jumpcut()/camera_behind_player()."
+note = "6 args: x,y,z del POSICION de camara + tx,ty,tz del PUNTO de mira. RustyScript envia 015F con up-offset 0,0,0 y usa 0160 para el punto de mira; ambos cada frame hasta restore. Ver evidence/cinematics.md."
 tested = false
 
 [[native]]

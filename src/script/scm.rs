@@ -364,6 +364,15 @@ mod tests {
     }
 
     #[test]
+    fn camara_fija_envia_up_offset_en_cero() {
+        let mut c = ScmCall::new(opcodes::SET_FIXED_CAMERA_POSITION);
+        c.arg_f32(1.0).arg_f32(2.0).arg_f32(3.0)
+         .arg_f32(0.0).arg_f32(0.0).arg_f32(0.0);
+        assert_eq!(&c.code()[..2], &[0x5F, 0x01]); // 0x015F
+        assert_eq!(c.code().len(), 2 + 6 * 5);      // tipo + 4 bytes por float
+    }
+
+    #[test]
     fn layout_de_running_script() {
         assert_eq!(core::mem::size_of::<RunningScript>(), 0xE0);
         assert_eq!(core::mem::offset_of!(RunningScript, stack), 0x18);

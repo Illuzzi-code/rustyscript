@@ -16,7 +16,7 @@
 | Métrica | Valor |
 |---|---|
 | Compilación release `i686-pc-windows-msvc` | ✅ OK — `rustymod.dll`, 138.240 bytes |
-| Tests automatizados (`cargo test --target i686-pc-windows-msvc`) | ✅ **19 tests, 0 fallos** (SCM, layout, lexer/parser/compiler, config y cadenas) |
+| Tests automatizados (`cargo test --target i686-pc-windows-msvc`) | ✅ **20 tests, 0 fallos** (SCM, layout, lexer/parser/compiler, config y cadenas) |
 | Nativas activas | **47 funciones + 8 campos de `player`** (55 entradas en `natives.toml`) |
 | Entradas planificadas / desactivadas | 20 (19 documentadas + `player.money`) |
 | Opcodes GTA SA en plugin-sdk (referencia) | **1.475** (`ScriptCommandNames.h`) |
@@ -69,7 +69,7 @@ evento de entrada.
 | 3 | Lexer, parser, compilador, VM, loader y nativas base | ✅ Implementada y ejecutándose |
 | 3.5 | Blips, wanted y coronas | ✅ **Completada y validada en juego** (sprite 41, wanted sin crash, corona sin W01) |
 | 3.6 | Puente a comandos SCM (estilo `Command<Commands::X>()`) | ✅ **Cerrada**: create/spawn/give/delete validados en juego, 13 tests |
-| 4 | Config `.toml`, CLI, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` en runtime, 19 tests; CLI pendiente |
+| 4 | Config `.toml`, CLI, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` en runtime, 20 tests; CLI pendiente |
 | 5 | Cinemáticas (cámara / fade / cutscenes) | 🟡 **Iniciada**: 17 nativas vía SCM, investigación en `evidence/cinematics.md`; sin validar en juego |
 
 ---
@@ -119,7 +119,7 @@ evento de entrada.
   17 nativas nuevas por `ScmCall`: cámara fija/apuntar/restaurar/zoom/behind player,
   fade (out/in/colour/status), widescreen, time scale y cutscenes (load/start/finished/clear/offset).
   Corregido el tipo de cadena SCM: `STATIC_SHORT_STRING=9`, `STATIC_PASCAL_STRING=14`.
-- **Tests**: 19 tests unitarios en `cargo test --target i686-pc-windows-msvc`
+- **Tests**: 20 tests unitarios en `cargo test --target i686-pc-windows-msvc`
   (IDs, empaquetado de tipos, cadenas Pascal, índices de variables locales, límites,
   comandos CREATE_CAR/GIVE_WEAPON_TO_CHAR y layout).
   El harness de tests ya no entra en conflicto con el panic handler ni el allocator del `.asi`.
@@ -266,7 +266,8 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | Fase 3.6 cableada: `scm_probe`, `spawn_vehicle`, `create_actor`, `delete_actor`, `give_weapon` vía `ScmCall`; handles opacos con tabla; 9 tests. Corregido `player.x/y/z` con `CPlaceable::GetPosition()` de plugin-sdk (antes `(0,0,0)`). Catálogo 58 entradas, ≈32 % global. |
 | 2026-11-29 | Validado en juego: vehículo y actor aparecen, F1 muestra blip en la posición real. `spawn_vehicle`/`create_actor` ahora aceptan `x,y,z` explícitos (antes solo modelo, siempre en el jugador). Corregido el script de prueba: `NUM4` apaga `pedir_actor` para que `on frame` no vuelva a crear el actor. |
 | 2026-11-29 | **Cierre Fase 3.6**: usuario confirma `give_weapon`/`delete_actor`; 27 entradas `tested`, 13 tests del frente+puente. **Inicio Fase 4**: `RustyScript.toml` en runtime (budget/trazas/scm_probe/teclas) + 2 tests de config = 15 tests; ≈33 % global, ≈75 % útil. |
-| 2026-11-29 | **Inicio Fase 5 (cinemáticas)**: 17 nativas nuevas vía SCM, `arg_short_string` (tipo 9) y corrección de Pascal a tipo 14, ficha `evidence/cinematics.md`, scripts `PRUEBA-CINEMATICA.rscript` y `CUTSCENES-EJEMPLO.txt`; 19 tests; catálogo 75 entradas; ≈36 % global. |
-| 2026-11-29 | Fix parser: parse_arg_list ignora Newline dentro de argumentos (llamadas multilínea como camera_fixed(...)); nuevo test; 19 tests. |
+| 2026-11-29 | **Inicio Fase 5 (cinemáticas)**: 17 nativas nuevas vía SCM, `arg_short_string` (tipo 9) y corrección de Pascal a tipo 14, ficha `evidence/cinematics.md`, scripts `PRUEBA-CINEMATICA.rscript` y `CUTSCENES-EJEMPLO.txt`; 20 tests; catálogo 75 entradas; ≈36 % global. |
+| 2026-11-29 | Fix parser: parse_arg_list ignora Newline dentro de argumentos (llamadas multilínea como camera_fixed(...)); nuevo test; 20 tests. |
 | 2026-11-29 | Fix cámara fija: `015F` solo dura un frame; `CameraState` + `tick_camera()` reaplican 015F/0160 cada frame hasta restore; 2 tests de estado (19 total). |
+| 2026-11-29 | Investigación 015F+0160 en el binario: 015F = SetCamPositionForFixedMode(pos, upOffset=0,0,0) + TakeControl(switch=2, who=1); 0160 = TakeControl(punto, switch, who=1). RustyScript envía up-offset en 0 y aplica ambos cada frame; 20 tests. |
 

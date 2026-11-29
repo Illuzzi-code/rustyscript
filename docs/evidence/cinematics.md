@@ -80,7 +80,30 @@ Estos son el siguiente paso una vez validados los básicos.
 - `time_scale` se clampa a `>= 0`.
 - `widescreen` acepta `bool` o `int` (`0`/`1`).
 
-## 5. `SET_FIXED_CAMERA_POSITION` necesita reaplicarse
+## 5. Por qué `015F` y `0160` deben ir juntos (verificado en el binario)
+
+Buscando las llamadas a `CCamera::SetCamPositionForFixedMode` (`0x50BEC0`) y
+`CCamera::TakeControlNoEntity` (`0x50C8B0`) en `gta_sa.exe`:
+
+- El handler de **`015F`** (cerca de `0x4403BB`) construye dos vectores con los 6
+  floats del comando, llama a `SetCamPositionForFixedMode(posicion, upOffset)` y
+  después a `TakeControlNoEntity(vector, switch=2, who=1)` (`6A 01 6A 02 …`).
+- El handler de **`0160`** (cerca de `0x47C601`) lee 4 parámetros `(x,y,z,switch)`
+  y llama a `TakeControlNoEntity(punto, switch_del_script, who=1)`.
+
+Conclusión: `015F` **no debe recibir el punto de mira en los últimos 3 floats**;
+ésos son el *up-offset* y el juego los usa en `0,0,0`. El punto real se pasa con
+`0160`. Ambos comandos tienen que ejecutarse en el mismo frame (y repetirse cada
+frame) para que el modo `MODE_FIXED` (`0xF`, `enums/eCamMode.h`) se mantenga y el
+jugador no recupere el control de la cámara.
+
+RustyScript lo hace así en `tick_camera()`:
+```
+015F → x, y, z, 0.0, 0.0, 0.0
+0160 → tx, ty, tz, mode (2 por defecto)
+```
+
+## 6. `SET_FIXED_CAMERA_POSITION` necesita reaplicarse
 
 `015F` solo fija la cámara **durante un frame**; un script CLEO normalmente lo llama
 dentro de un bucle `while true`. RustyScript mantiene un `CameraState` en

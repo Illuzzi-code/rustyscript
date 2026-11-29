@@ -822,8 +822,11 @@ unsafe fn read_camera_state() -> CameraState {
 pub unsafe fn tick_camera() {
     let s = read_camera_state();
     if s.fixed {
+        // 015F: posición de cámara + up-offset. El juego usa (0,0,0) en el up-offset;
+        // el punto al que mirar va en 0160 (ver handler en evidence/cinematics.md).
         let mut c = ScmCall::new(opcodes::SET_FIXED_CAMERA_POSITION);
         for v in s.pos { c.arg_f32(v); }
+        c.arg_f32(0.0).arg_f32(0.0).arg_f32(0.0);
         let _ = c.call();
     }
     if s.point {
