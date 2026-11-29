@@ -100,20 +100,24 @@ pub const PED_OFFSET_PLAYER_DATA: usize = 0x480;
 /// CWanted::SetWantedLevel — fija nivel (0..6) calculando caos.
 /// Convención: __thiscall (ECX = CWanted*), 1 argumento (level: i32)
 /// El callee limpia 4 bytes de pila (RET 4). No usar add esp,4 después del call.
-/// Firma verificada en binario: A0 71 91 96 00 84 C0 0F 85 96 00 00 00 A1 E4 DE
-/// VA real: 0x561870  Confianza: ALTA
-pub const CWANTED_SET_WANTED_LEVEL: usize = 0x561870;
+/// Firma A0 71 91 96 00 … localizada en file offset 0x161870 → VA 0x562470.
+/// CORRECCIÓN 2026-11-29: el commit 5e9644d bajó estas VAs 0xC00 al confundir
+/// file offset con VA; eso provocaba un access violation al pulsar F4.
+pub const CWANTED_SET_WANTED_LEVEL: usize = 0x562470;
 
 /// CWanted::SetWantedLevelNoDrop — solo sube el nivel (RET 4, callee limpia).
-/// Firma: 56 8B F1 8B 46 30 39 46 2C  VA real: 0x561970
-/// Confianza: ALTA
-pub const CWANTED_SET_WANTED_LEVEL_NO_DROP: usize = 0x561970;
+/// Firma 56 8B F1 8B 46 30 39 46 2C → VA 0x562570.
+pub const CWANTED_SET_WANTED_LEVEL_NO_DROP: usize = 0x562570;
 
 /// SetMaximumWantedLevel — fija el techo global (0..6).
 /// Convención: __cdecl, RET (caller limpia), 1 argumento (level: i32)
-/// Firma: 8B 44 24 04 83 F8 06 0F 87  VA real: 0x561270
-/// Confianza: ALTA
-pub const SET_MAX_WANTED_LEVEL: usize = 0x561270;
+/// Firma 8B 44 24 04 83 F8 06 0F 87 … → VA 0x561E70.
+pub const SET_MAX_WANTED_LEVEL: usize = 0x561E70;
+
+/// CPlayerPed::SetWantedLevel — __thiscall con ECX = CPed del jugador.
+/// Hace internamente la cadena ped+0x480 → CPlayerData → m_pWanted → CWanted::SetWantedLevel.
+/// Firma 8B 81 80 04 00 00 85 C0 74 09 8B 00 8B C8 E9 → VA 0x609F10.
+pub const CPED_SET_WANTED_LEVEL: usize = 0x609F10;
 
 /// CWorld::Players — array de CPlayerInfo (stride 0x190).
 /// El jugador 0 está en *(0xB7CD98 + 0x00).

@@ -442,31 +442,20 @@ fn native_remove_blip(args: &[Value]) -> Result<Value, VmError> {
 //
 // Ver docs/evidence/wanted.md para la tabla completa de caos y trampas.
 
-/// Obtiene un puntero válido a CWanted del jugador 0, o null si no disponible.
-/// Safety: solo llamar desde el hilo principal del juego.
-unsafe fn get_wanted_ptr() -> *mut u8 {
-    let ped = crate::player::get_ped();
-    if ped.is_null() { return core::ptr::null_mut(); }
-    // m_pPlayerData: [ped + 0x480] = CPlayerData*
-    let player_data = (ped.add(crate::game::PED_OFFSET_PLAYER_DATA) as *const usize).read();
-    if player_data == 0 { return core::ptr::null_mut(); }
-    // m_pWanted: *player_data = CWanted*
-    let wanted = (player_data as *const usize).read();
-    wanted as *mut u8
-}
-
 // set_wanted(level: int)
-// Fija el nivel de búsqueda (0..6) pasando por CWanted::SetWantedLevel.
+// Fija el nivel de búsqueda (0..6) pasando por CPlayerPed::SetWantedLevel (0x609F10),
+// igual que hace plugin-sdk: el propio juego resuelve ped → CPlayerData → CWanted
+// y mantiene sincronizados caos, delitos y HUD. Evita resolvers manuales de punteros.
 fn native_set_wanted(args: &[Value]) -> Result<Value, VmError> {
     let level = arg_i32(args, 0)?.clamp(0, 6);
-    // Safety: get_wanted_ptr() valida la cadena completa; SetWantedLevel es
-    // __thiscall con ECX = CWanted* y es seguro con niveles 0..6.
+    // Safety: get_ped() valida la cadena CPools→CPed; CPed::SetWantedLevel es
+    // __thiscall con ECX = CPed* y 1 argumento (RET 4, callee limpia la pila).
     unsafe {
-        let wanted = get_wanted_ptr();
-        if wanted.is_null() {
+        let ped = crate::player::get_ped();
+        if ped.is_null() {
             return Err(VmError { msg: String::from("set_wanted: jugador no disponible"), line: 0 });
         }
-        call_thiscall_1arg(crate::game::CWANTED_SET_WANTED_LEVEL, wanted, level);
+        call_thiscall_1arg(crate::game::CPED_SET_WANTED_LEVEL, ped, level);
     }
     crate::log!("set_wanted({})", level);
     Ok(Value::Nil)

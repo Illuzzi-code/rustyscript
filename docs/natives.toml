@@ -112,7 +112,7 @@ tested      = false
 
 [[native]]
 name        = "player.wanted_level"
-address     = "0x00609310"
+address     = "0x00609F10"
 convention  = "thiscall"
 signature   = "fn(this: *mut CPed, level: i32)"   # ECX = ped; RET 4 (callee limpia)
 read_chain  = ["0xB7CD98", "+0x00", "+0x480", "+0x00", "+0x2C"]
@@ -123,12 +123,12 @@ active      = true
 evidence    = "docs/evidence/wanted.md"
 sdk_ref     = "plugin_sa/game_sa/CWanted.h / CPed::SetWantedLevel"
 sdk_command = "0x1010D (SET_WANTED_LEVEL)"
-note        = "La escritura pasa por CWanted::SetWantedLevel (0x561870) para sincronizar caos y HUD. NUNCA escribir +0x2C directamente."
+note        = "La escritura pasa por CPlayerPed::SetWantedLevel (0x609F10), que resuelve ped -> CPlayerData -> CWanted y sincroniza caos/HUD. NUNCA escribir +0x2C directamente."
 tested      = false
 
 [[native]]
 name        = "player.max_wanted"
-address     = "0x00561270"
+address     = "0x00561E70"
 convention  = "cdecl"
 signature   = "fn(level: i32)"
 read_chain  = ["0x8CDEE4"]
@@ -139,7 +139,7 @@ active      = true
 evidence    = "docs/evidence/wanted.md"
 sdk_ref     = "plugin_sa/game_sa/CWanted.h / SetMaximumWantedLevel"
 sdk_command = "0x101F0 (SET_MAX_WANTED_LEVEL)"
-note        = "VA corregida de 0x561E70 a 0x561270 en el commit 5e9644d."
+note        = "VA correcta 0x561E70 (firma 8B 44 24 04 83 F8 06 ... en file 0x161270). El commit 5e9644d bajo 0xC00 la VA por error; corregido el 29-11-2026."
 tested      = false
 
 [[native]]
@@ -427,7 +427,7 @@ tested      = false
 
 [[native]]
 name        = "set_wanted"
-address     = "0x00561870"
+address     = "0x00562470"
 convention  = "thiscall"
 signature   = "fn(this: *mut CWanted, level: i32)"   # ECX = CWanted*; RET 4
 clamp       = "0..6"
@@ -436,14 +436,14 @@ active      = true
 evidence    = "docs/evidence/wanted.md"
 sdk_ref     = "plugin_sa/game_sa/CWanted.h / CWanted::SetWantedLevel"
 sdk_command = "0x1010D (SET_WANTED_LEVEL)"
-note        = "Cadena: *(0xB7CD98+0) → ped → +0x480 → * → CWanted*. VA corregida de 0x562470 a 0x561870 (commit 5e9644d)."
+note        = "Cadena: ped -> +0x480 -> * -> CWanted*. VA correcta 0x562470 (firma A0 71 91 96 00 en file 0x161870). El commit 5e9644d bajo 0xC00 la VA por error; corregido el 29-11-2026. set_wanted entra por CPlayerPed::SetWantedLevel (0x609F10)."
 tested      = false
 
 [[native]]
 name        = "clear_wanted"
-address     = "0x00561870"
+address     = "0x00609F10"
 convention  = "thiscall"
-signature   = "fn(this: *mut CWanted, level: i32)"   # alias de set_wanted(0)
+signature   = "fn(this: *mut CPed, level: i32)"   # alias de set_wanted(0)
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/wanted.md"
@@ -454,7 +454,7 @@ tested      = false
 
 [[native]]
 name        = "set_max_wanted"
-address     = "0x00561270"
+address     = "0x00561E70"
 convention  = "cdecl"
 signature   = "fn(level: i32)"
 clamp       = "0..6"
@@ -690,7 +690,7 @@ tested      = false
 
 [[native]]
 name        = "player.wanted_no_drop"
-address     = "0x00561970"
+address     = "0x00562570"
 convention  = "thiscall"
 signature   = "fn(this: *mut CWanted, level: i32)"
 confidence  = "high"
@@ -698,7 +698,7 @@ active      = false
 evidence    = "docs/evidence/wanted.md"
 sdk_ref     = "plugin_sa/game_sa/CWanted.h / CWanted::SetWantedLevelNoDrop"
 sdk_command = "0x1010E"
-note        = "Solo sube el nivel; VA corregida de 0x562570 a 0x561970 (commit 5e9644d)."
+note        = "Solo sube el nivel; VA correcta 0x562570 (firma 56 8B F1 8B 46 30 39 46 2C en file 0x161970). El commit 5e9644d bajo 0xC00 la VA por error; corregido el 29-11-2026."
 tested      = false
 
 [[native]]

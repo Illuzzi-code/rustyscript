@@ -152,7 +152,7 @@ if (this->m_nWantedLevel < level)
 
 | VA | Símbolo | Valor inicial | Quién lo escribe |
 |---|---|---|---|
-| `0x008CDEE4` | nivel máximo permitido | `6` | `0x01F0` (`0x561270`) y `0x561C64` (init) |
+| `0x008CDEE4` | nivel máximo permitido | `6` | `0x01F0` (`0x561E70`) y `0x561C64` (init) |
 | `0x008CDEE8` | tope de caos del nivel máximo | `0x23F0` (9200) | `0x01F0` y `0x561C64` |
 | `0x00969171` | flag que bloquea cambios de nivel | `0` | `0x004396D4` (lo alterna) |
 
@@ -301,8 +301,9 @@ out = *(u32*)0x008CDEE4;              // nivel máximo actual
    defecto); `UpdateWantedLevel` nunca produce más de 6.
 2. **No escribir `+0x2C` a mano** salvo que se quiera un cambio “cosmético”: el
    HUD, la radio policial y la IA leen además el caos (`+0x00`) y los delitos.
-   La vía correcta es `CWanted::SetWantedLevel` (`0x561870`).
-3. **Usar un ped de jugador.** `0x609310`/`0x609330` saltan a `0x561870` con
+   La vía correcta es `CPlayerPed::SetWantedLevel` (`0x609F10`), que resuelve la
+   cadena y llama a `CWanted::SetWantedLevel` (`0x562470`).
+3. **Usar un ped de jugador.** `0x609F10`/`0x609F30` saltan a `0x562470` con
    `ECX = 0` si el ped no tiene `m_pPlayerData`; eso revienta.
 4. **El índice de jugador es 0/1**, no un handle de ped (ver §4).
 5. **`0x01F0` con valores > 6 no hace nada** (no hay clamp: se ignora).

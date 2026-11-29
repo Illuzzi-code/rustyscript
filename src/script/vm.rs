@@ -262,16 +262,25 @@ impl Vm {
 
                 // ── Calls ────────────────────────────────────────────────────
                 Opcode::CallNative(func, argc) => {
-                    crate::log!("VM: CallNative({:?}, argc={})", func, argc);
+                    // draw_corona() se llama cada frame: trazarlo llenaba RustyMod.log
+                    // y costaba ~15 ms/frame por escrituras de archivo (warn[W01]).
+                    let per_frame = matches!(func, NativeFunc::DrawCorona);
+                    if !per_frame {
+                        crate::log!("VM: CallNative({:?}, argc={})", func, argc);
+                    }
                     // Pop argc args in reverse order so args[0] is first argument.
                     let mut args: Vec<Value> = Vec::new();
                     for _ in 0..argc {
                         args.push(self.pop()?);
                     }
                     args.reverse();
-                    crate::log!("VM: calling native {:?} with args: {:?}", func, args);
+                    if crate::config::TRACE_NATIVE_ARGS && !per_frame {
+                        crate::log!("VM: calling native {:?} with args: {:?}", func, args);
+                    }
                     let result = call_native(&func, &args)?;
-                    crate::log!("VM: native returned {:?}", result);
+                    if crate::config::TRACE_NATIVE_ARGS && !per_frame {
+                        crate::log!("VM: native returned {:?}", result);
+                    }
                     self.push(result)?;
                 }
 

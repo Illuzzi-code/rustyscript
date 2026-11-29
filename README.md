@@ -125,6 +125,28 @@ VM: CallNative(SetWanted, argc=1) -> set_wanted(3)
 
 ---
 
+## Validación en juego (29-11-2026)
+
+Instalado como `rustymod.asi` en `D:\Grand Theft Auto San Andreas` (sha del exe idéntico
+al objetivo). Resultados del primer arranque con `scripts/PRUEBA-RustyScript.rscript`:
+
+| Prueba | Resultado |
+|---|---|
+| Hook en `0x53E981` con trampolino previo de CLEO | ✅ Funciona; cadena `game_idle → on_game_process → 0x7359E430 → tick` |
+| `on start`, `show_help`, `show_message` | ✅ Se ejecutan y se registran en `RustyMod.log` |
+| F6 salud / F7 armadura / F9 recarga | ✅ Confirmados en juego |
+| F2 reloj + clima | ✅ `set_time(0,0)` / `set_weather(3)` trazados |
+| F3 blips | ⚠️ Se crea el handle (131118), pero el sprite 1 se veía en blanco → usar sprite 41 |
+| F4 wanted | ❌ **Crash** con la revisión `5e9644d`: VAs bajadas `0xC00` por confundir file offset con VA. Corregido en esta sesión a `0x562470` / `0x561E70` / `0x609F10` y redesignado para entrar por `CPlayerPed::SetWantedLevel`. Pendiente de re-probar. |
+| F8 spawn Rhino | ✅ Inmediato (no tiene `wait()`) |
+| F10 / F12 `wait()` | ⬜ Sin confirmar: el log no mostró ninguna llamada del handler F10; se añadió `PRUEBA-WAIT.rscript` y trazas `VM: wait(ms) … pausado` / `VM: wait cumplido` para diagnosticarlo |
+| Corona cada frame | ⚠️ Funcionaba pero generaba ~15 ms/frame y `warn[W01]` por el log; se desactivó la traza de `DrawCorona` |
+
+Detalle de la corrección de VAs y cómo reproducir la verificación por firma:
+`docs/evidence/scm_bridge.md` y `PROGRESS.md`.
+
+---
+
 ## Arquitectura
 
 ```
@@ -273,10 +295,10 @@ ImageBase `0x00400000`, sin ASLR.
 | `CPed::m_pPlayerData` | `+0x480` | ALTA |
 | `CPlayerData::m_pWanted` | `+0x00` (`CPlayerInfo+0x04`) | ALTA |
 | `CWanted::m_nWantedLevel` | `+0x2C` | ALTA |
-| `CWanted::SetWantedLevel` | `0x561870` (`__thiscall`, `RET 4`) | ALTA — corregida en el último commit |
-| `CWanted::SetWantedLevelNoDrop` | `0x561970` | ALTA |
-| `SetMaximumWantedLevel` | `0x561270` (`__cdecl`) | ALTA |
-| `CPed::SetWantedLevel` | `0x609310` | ALTA |
+| `CWanted::SetWantedLevel` | `0x562470` (`__thiscall`, `RET 4`) | ALTA — firma `A0 71 91 96 00…` en file `0x161870` |
+| `CWanted::SetWantedLevelNoDrop` | `0x562570` | ALTA |
+| `SetMaximumWantedLevel` | `0x561E70` (`__cdecl`) | ALTA |
+| `CPlayerPed::SetWantedLevel` | `0x609F10` — la usa `set_wanted()` | ALTA |
 | `CPools::GetPed` / `GetPedRef` | `0x54FF90` / `0x54FF60` | ALTA |
 | `CRadar::ms_RadarTrace` | `0xBA86F0`, 175 × `0x28` | ALTA |
 | `CRadar::SetCoordBlip` | `0x583820` | ALTA |

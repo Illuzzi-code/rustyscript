@@ -76,8 +76,16 @@ sube de ≈25 % a ≈28 %, pero sigue lejos del 100 %.
   `return`, `wait()`, operadores aritméticos/lógicos, 4 tipos, 4 eventos, max 32 funciones.
 - **VM con presupuesto**: 2 ms/frame, pausa/reanudación, 3 errores en 5 s → desactivar script.
 - **Nativas activas**: HUD, reloj, clima, 7 spawns, 7 blips, 3 wanted, 1 corona.
-- **Correcciones recientes** (commit `5e9644d`): VAs de wanted (`0x561870`, `0x561970`,
-  `0x561270`, `0x609310`) y ABI `__thiscall` con `RET 4` sin `add esp,4` extra.
+- **Corrección crítica de VAs (29-11-2026)**: el commit `5e9644d` bajó `0xC00` las VAs
+  de wanted (`0x561870`, `0x561970`, `0x561270`, `0x609310`) al tomar como VA lo que era
+  un file offset. La firma `A0 71 91 96 00…` está en file `0x161870` → **VA `0x562470`**;
+  las correctas son `0x562470` / `0x562570` / `0x561E70` / `0x609F10`. Esto causaba el
+  access violation al pulsar F4. `set_wanted()` ahora entra por `CPlayerPed::SetWantedLevel`
+  (`0x609F10`, igual que plugin-sdk), que resuelve la cadena internamente.
+- **Validación en juego parcial**: hook con trampolino de CLEO, F6/F7/F9, `show_help`,
+  `show_message`, reloj/clima y spawns funcionan. F3 crea blip (sprite 1 → en blanco,
+  usar 41). F4 crasheó con las VAs erróneas; corregido, pendiente de re-prueba.
+  `wait()` sin confirmar: se añadió `PRUEBA-WAIT.rscript` (F12) y trazas de pause/resume.
 - **Puente SCM (Fase 3.6)**: `src/script/opcodes.rs` con 1475 IDs y `by_name()`,
   `src/script/scm.rs` con `ScmCall` (builder de argumentos, `CRunningScript` `#[repr(C)]`
   de 0xE0 bytes, `Init` + `ProcessOneCommand` por `__thiscall`, copia segura de salidas).
@@ -133,9 +141,11 @@ el builder + catálogo + tests + ficha `docs/evidence/scm_bridge.md`.
 - Límite real de 16 scripts y diagnósticos `W02` (variable no usada) / `E12` (rango).
 - Revisar los 27 warnings de compilación, en especial `static_mut_refs` en `hook.rs` y
   `script/mod.rs` (usar `&raw mut`).
-- Confirmar en juego: `show_message`, blips, `draw_corona`, `wait()` tras presupuesto.
-- Sincronizar `docs/natives.md` y las secciones obsoletas de `docs/evidence/wanted.md`
-  (algunos encabezados siguen citando `0x562470`; la VA correcta es `0x561870`).
+- ✅ `show_message` y `draw_corona` se ejecutan; se eliminó la traza por frame que causaba
+  `warn[W01]` (15 ms) y se añadió `config::TRACE_NATIVE_ARGS` (false por defecto).
+- ⬜ Confirmar en juego: `wait()` (F10 / F12) y `set_wanted` tras la corrección de VAs.
+- ⬜ Sincronizar `docs/natives.md` y `docs/evidence/wanted.md`: las VAs correctas son
+  `0x562470` / `0x562570` / `0x561E70` / `0x609F10` (no las bajadas `0xC00`).
 
 ### P2 — Eventos y plataforma
 
@@ -216,3 +226,4 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | Creación de `PROGRESS.md`; sincronización de `README.md` y `docs/natives.toml` con el código (`5e9644d`); `BASE-PARA-PROGRAMAR/` excluido de Git. |
 | 2026-11-29 | Fase 3.6: `src/script/opcodes.rs` (1475 IDs), `src/script/scm.rs` (builder + layout + 7 tests), `docs/evidence/scm_bridge.md`; `cargo test` habilitado en `no_std`; porcentaje revisado a ≈28 %. |
 | 2026-11-29 | Verificación en `D:\Grand Theft Auto San Andreas\gta_sa.exe`: SHA-256 idéntico al objetivo; `Init` (trampolino → `0x15626B0`) y `ProcessOneCommand` confirmados por bytes y xrefs. Despliegue de `rustymod.asi` y scripts `PRUEBA-RustyScript.rscript` / `LEEME-PRUEBAS.txt` en esa instalación. |
+| 2026-11-29 | Primer arranque real: hook y F6/F7/F9/F2/F3/F8 OK; F4 crash por VAs de wanted bajadas `0xC00` → corregidas a `0x562470`/`0x562570`/`0x561E70`/`0x609F10` y `set_wanted` vía `CPlayerPed::SetWantedLevel`. Sprite de blip 41. Log de `DrawCorona` desactivado por defecto. Añadido `PRUEBA-WAIT.rscript` (F12) y trazas wait/resume. |

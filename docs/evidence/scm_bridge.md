@@ -41,6 +41,13 @@ objetivo del proyecto. Verificación con el script `verify_scm.py` (temporal):
 \* File offset = VA − `0x400000` (ImageBase) − `0x1000` (RVA de `.text`) + `0x400`
 (PointerToRawData de `.text`) = **VA − `0xC00`**. El punto de hook `0x53E981` → `0x53DD81` del README sigue esta misma fórmula.
 
+**Lección de conversión VA ↔ file offset** (aplicada también a `wanted`): en este exe,
+`.text` tiene RVA `0x1000` y PointerToRawData `0x400`, luego
+`file_offset = VA − 0x400000 − 0x1000 + 0x400 = VA − 0xC00`. El commit `5e9644d` tomó
+los file offsets `0x161870`/`0x161970`/`0x161270`/`0x209310` como si fueran VAs y bajó
+`0xC00` las direcciones reales (`0x562470`, `0x562570`, `0x561E70`, `0x609F10`), lo que
+provocó el access violation al pulsar F4. Siempre verificar la firma en el binario.
+
 **Nota:** el trampolino en `0x4648E0` procede de la sección HOODLUM del ejecutable (crack
 no-CD incluido en esta instalación), no de RustyScript. El puente lo llama igual que el
 juego, por lo que es seguro en esta instalación. En otra copia de SA 1.0 US con hash

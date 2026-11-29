@@ -152,9 +152,13 @@ impl ScriptState {
             .find(|(k, _)| *k == vk)
             .map(|(_, ip)| *ip);
         if let Some(ip) = ip {
+            crate::log!("VM: on_key vk=0x{:02X} -> handler@{}", vk, ip);
             // If paused in another handler, ignore this key press.
             if let Some(p) = self.paused_in {
-                if p != ip { return; }
+                if p != ip {
+                    crate::log!("VM: on_key vk=0x{:02X} ignorada (script pausado en otro handler)", vk);
+                    return;
+                }
             }
             if let Err(e) = self.run_handler_internal(ip, None) {
                 self.handle_error("on_key", &e);
@@ -195,6 +199,7 @@ impl ScriptState {
                 }
                 // Wait is over — clear and resume.
                 self.vm_instance.wait_until_ms = None;
+                crate::log!("VM: wait cumplido -> reanudando handler@{}", ip);
                 resume = true;
             } else {
                 resume = self.budget_paused;
@@ -221,6 +226,9 @@ impl ScriptState {
             Ok(vm::RunResult::Paused) => {
                 self.paused_in = Some(ip);
                 self.budget_paused = false;
+                if let Some(target) = self.vm_instance.wait_until_ms {
+                    crate::log!("VM: wait(ms) -> handler@{} pausado hasta {}", ip, target);
+                }
                 Ok(())
             }
             Ok(vm::RunResult::BudgetExceeded) => {
