@@ -1229,8 +1229,7 @@ evidence = "docs/evidence/player.md"
 sdk_ref = "Commands::GIVE_WEAPON_TO_PLAYER"
 sdk_command = "0x101B1"
 note = "Handler 0x466FE8: jugador 0 + weapon + ammo (3 parametros)."
-tested = false
-
+tested      = true
 [[native]]
 name = "player_ammo"
 address = "scm:0x017A"
@@ -1242,8 +1241,7 @@ evidence = "docs/evidence/player.md"
 sdk_ref = "Commands::SET_PLAYER_AMMO"
 sdk_command = "0x1017A"
 note = "Handler 0x4670B5: jugador 0 + cantidad (2 parametros)."
-tested = false
-
+tested      = true
 [[native]]
 name = "player_ammo_add"
 address = "scm:0x0113"
@@ -1255,4 +1253,4 @@ evidence = "docs/evidence/player.md"
 sdk_ref = "Commands::ADD_AMMO_TO_PLAYER"
 sdk_command = "0x10113"
 note = "Handler 0x466E13: jugador 0 + cantidad (2 parametros)."
-tested = false
+tested      = true
