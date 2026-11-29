@@ -83,7 +83,7 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 
 ---
 
-## Estado del proyecto: **Fase 3.6 cerrada · Fase 4 en curso · Fase 5 (cinemáticas) iniciada**
+## Estado del proyecto: **Fase 5 (cinemáticas básicas) validada · investigación de Player en curso**
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -94,7 +94,7 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 | **Fase 3.5** | Blips, nivel de búsqueda y coronas | ✅ **Implementadas y validadas en juego** (29-11-2026) |
 | **Fase 3.6** | Puente SCM estilo plugin-sdk en Rust seguro | ✅ **Cerrada**: vehículos, actores, armas y borrado validados en juego |
 | **Fase 4** | Configuración por archivo `.toml`, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` cargado en tiempo de ejecución; 20 tests |
-| **Fase 5** | Cinemáticas: cámara, fade, widescreen y cutscenes vía SCM | 🟡 **Iniciada**: 17 nativas nuevas; validación en juego pendiente |
+| **Fase 5** | Cinemáticas: cámara, fade, widescreen y cutscenes vía SCM | ✅ **Básica validada en juego** (NUM5..NUM0); comandos avanzados de cutscene pendientes |
 
 Evidencia de la fase actual (log real de una partida, `RustyMod.log`):
 
@@ -144,9 +144,10 @@ al objetivo). Resultados del primer arranque con `scripts/PRUEBA-RustyScript.rsc
 | Corona cada frame | ✅ Sin `warn[W01]`: se desactivó la traza de `DrawCorona` y los args de nativas (`config::TRACE_NATIVE_ARGS=false`) |
 | `player.x/y/z` | ✅ **Corregido** con `CPlaceable::GetPosition()` de plugin-sdk (antes leía `+0x44` → `(0,0,0)`); F1 muestra el blip en la posición real |
 | Fase 3.6 (`spawn_vehicle`/`create_actor`/`give_weapon`/`delete_actor`) | ✅ **Validada**: NUM1/NUM2 crean entidades en coordenadas dadas, NUM3 da arma, NUM4 borra sin recrear |
+| Fase 5 (`camera_fixed`/`camera_point`/`camera_restore`/`fade_out`/`fade_in`/`widescreen`/`time_scale`) | ✅ **Validada**: NUM5 fija la cámara (015F + 0160 juntos cada frame), NUM6 apunta, NUM7 restaura, NUM8 fade, NUM9 widescreen, NUM0 ralentí |
 
-**Resultado: Fases 0-3.6 cerradas y validadas en juego; Fase 4 iniciada.**
-`docs/natives.toml` marca 27 entradas como `tested = true` y 55 como activas. El detalle de
+**Resultado: Fases 0-5 (básicas) cerradas y validadas en juego; Fase 4 en pulido.**
+`docs/natives.toml` marca 34 entradas como `tested = true` y 55 como activas. El detalle de
 la corrección de VAs, del puente, de la posición y de las cinemáticas está en
 `docs/evidence/scm_bridge.md`, `docs/evidence/ped_position.md`, `docs/evidence/cinematics.md`
 y `PROGRESS.md`.

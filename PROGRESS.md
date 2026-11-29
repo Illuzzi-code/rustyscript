@@ -24,8 +24,8 @@
 | Cobertura de opcodes *usables desde `.rscript`* | **~3,2 %** (47/1475) — 22 nativas pasan por `ScmCall` |
 | Eventos del juego con hook | 1 (`on frame`) vs ~30 en `plugin-sdk Events.h` |
 | Versiones de juego soportadas | 1 (GTA SA 1.0 US, VAs fijas) |
-| Validación en juego | ✅ Fases 0-3.6 completas (posiciones y entidades confirmadas) |
-| Catálogo con `tested = true` | **27 de 58 entradas** |
+| Validación en juego | ✅ Fases 0-5 básicas (posiciones, entidades y cinemáticas confirmadas) |
+| Catálogo con `tested = true` | **34 de 75 entradas** |
 | Configuración en runtime | ✅ `RustyScript.toml` (budget, trazas, `scm_probe`, 3 teclas) |
 | Avance global estimado vs CLEO/Sanny Builder completo | **≈36 % completado · ≈64 % restante** |
 | Avance estimado vs "lenguaje útil para mods comunes" | **≈78 % completado · ≈22 % restante** |
@@ -70,7 +70,7 @@ evento de entrada.
 | 3.5 | Blips, wanted y coronas | ✅ **Completada y validada en juego** (sprite 41, wanted sin crash, corona sin W01) |
 | 3.6 | Puente a comandos SCM (estilo `Command<Commands::X>()`) | ✅ **Cerrada**: create/spawn/give/delete validados en juego, 13 tests |
 | 4 | Config `.toml`, CLI, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` en runtime, 20 tests; CLI pendiente |
-| 5 | Cinemáticas (cámara / fade / cutscenes) | 🟡 **Iniciada**: 17 nativas vía SCM, investigación en `evidence/cinematics.md`; sin validar en juego |
+| 5 | Cinemáticas (cámara / fade / cutscenes) | ✅ **Básica validada**: NUM5..NUM0 confirmados; comandos avanzados de cutscene pendientes |
 
 ---
 
@@ -114,7 +114,9 @@ evento de entrada.
 - **Fase 4 iniciada**: `src/config.rs` parsea un subconjunto mínimo de TOML y
   `RustyScript.toml` (junto al `.asi`) permite cambiar budget, trazas, `scm_probe` y las
   tres teclas del núcleo sin recompilar. Se carga una vez en el primer frame.
-- **Fase 5 iniciada (cinemáticas)**: investigación en `docs/evidence/cinematics.md`
+- **Fase 5 validada (cinemáticas básicas)**: NUM5..NUM0 confirmados en juego tras aplicar
+  `015F` + `0160` juntos cada frame (`camera_fixed` activa `point:true`). Investigación en
+  `docs/evidence/cinematics.md`
   (`CCamera.h` + opcodes SA 015A/015D/015F/0160/0169/016A/016B/02A3/02E4-02EA/02EB/0244/032A/0373).
   17 nativas nuevas por `ScmCall`: cámara fija/apuntar/restaurar/zoom/behind player,
   fade (out/in/colour/status), widescreen, time scale y cutscenes (load/start/finished/clear/offset).
@@ -271,4 +273,5 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | Fix cámara fija: `015F` solo dura un frame; `CameraState` + `tick_camera()` reaplican 015F/0160 cada frame hasta restore; 2 tests de estado (19 total). |
 | 2026-11-29 | Investigación 015F+0160 en el binario: 015F = SetCamPositionForFixedMode(pos, upOffset=0,0,0) + TakeControl(switch=2, who=1); 0160 = TakeControl(punto, switch, who=1). RustyScript envía up-offset en 0 y aplica ambos cada frame; 20 tests. |
 | 2026-11-29 | Fix final cámara: `camera_fixed` activa también `point: true`; `tick_camera` aplica 015F **y** 0160 cada frame. Antes solo se aplicaba 015F y el jugador recuperaba el control. |
+| 2026-11-29 | **Fase 5 básica ✅**: usuario confirma NUM5..NUM0; `camera_fixed` activa `point:true` para aplicar 015F+0160 juntos. 34 entradas `tested`, 20 tests. Catálogo/documentación actualizados. |
 
