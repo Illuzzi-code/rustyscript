@@ -673,14 +673,16 @@ unsafe fn ensure_model_loaded(model: i32) -> Result<bool, VmError> {
         .map_err(scm_err)
 }
 
-/// spawn_vehicle(model) -> handle. Usa CREATE_CAR (0x00A5) en la posición real
-/// del jugador (CPlaceable::GetPosition). Si el modelo aún no cargó, devuelve -1
+/// spawn_vehicle(model, x, y, z) -> handle. Usa CREATE_CAR (0x00A5) con las
+/// coordenadas que elige el script. Si el modelo aún no cargó, devuelve -1
 /// y el script debe repetir la llamada en el siguiente frame.
 fn native_spawn_vehicle(args: &[Value]) -> Result<Value, VmError> {
     let model = arg_i32(args, 0)?;
+    let x = arg_f32(args, 1)?;
+    let y = arg_f32(args, 2)?;
+    let z = arg_f32(args, 3)?;
     unsafe {
         if !ensure_model_loaded(model)? { return Ok(Value::Int(-1)); }
-        let (x, y, z) = crate::player::get_position();
         let mut handle = -1i32;
         ScmCall::new(opcodes::CREATE_CAR)
             .arg_i32(model)
@@ -694,12 +696,15 @@ fn native_spawn_vehicle(args: &[Value]) -> Result<Value, VmError> {
     }
 }
 
-/// create_actor(model) -> handle. Usa CREATE_CHAR (0x009A) con pedType CIVMALE (4).
+/// create_actor(model, x, y, z) -> handle. Usa CREATE_CHAR (0x009A) con
+/// pedType CIVMALE (4) y coordenadas elegidas por el script.
 fn native_create_actor(args: &[Value]) -> Result<Value, VmError> {
     let model = arg_i32(args, 0)?;
+    let x = arg_f32(args, 1)?;
+    let y = arg_f32(args, 2)?;
+    let z = arg_f32(args, 3)?;
     unsafe {
         if !ensure_model_loaded(model)? { return Ok(Value::Int(-1)); }
-        let (x, y, z) = crate::player::get_position();
         let mut handle = -1i32;
         ScmCall::new(opcodes::CREATE_CHAR)
             .arg_i32(4)        // PED_TYPE_CIVMALE

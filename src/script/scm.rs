@@ -326,6 +326,13 @@ mod tests {
         assert_eq!(c.code().len(), 2 + 5 + 5 + 5 + 5 + 3);
         assert_eq!(c.validation_error(), None);
 
+        // CREATE_CHAR: pedType(i32) + model(i32) + x/y/z(f32) + out var
+        let mut out = -1i32;
+        let mut c = ScmCall::new(opcodes::CREATE_CHAR);
+        c.arg_i32(4).arg_i32(26).arg_f32(10.0).arg_f32(20.0).arg_f32(30.0).out_i32(&mut out);
+        assert_eq!(&c.code()[..2], &[0x9A, 0x00]);
+        assert_eq!(c.code().len(), 2 + 5 + 5 + 5 + 5 + 5 + 3);
+
         let mut c = ScmCall::new(opcodes::GIVE_WEAPON_TO_CHAR);
         c.arg_i32(7).arg_i32(22).arg_i32(90);
         assert_eq!(&c.code()[..2], &[0xB2, 0x01]); // 0x01B2 little-endian

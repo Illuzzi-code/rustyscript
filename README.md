@@ -232,7 +232,7 @@ on key F2 {
 | Wanted | `set_wanted(n)`, `clear_wanted()`, `set_max_wanted(n)` |
 | Efectos | `draw_corona(x,y,z,radius,r,g,b)` (llamar cada frame) |
 | Control | `wait(ms)`, `scm_probe()` (opt-in, `config::SCM_PROBE_ENABLED`) |
-| Entidades (puente SCM) | `spawn_vehicle(model) -> handle`, `create_actor(model) -> handle`, `delete_actor(handle)`, `give_weapon(handle, weapon, ammo)` |
+| Entidades (puente SCM) | `spawn_vehicle(model, x, y, z) -> handle`, `create_actor(model, x, y, z) -> handle`, `delete_actor(handle)`, `give_weapon(handle, weapon, ammo)` |
 
 Desactivada: `player.money` (confianza MEDIA, devuelve `0` hasta prueba en juego).
 

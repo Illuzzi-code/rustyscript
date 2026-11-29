@@ -748,26 +748,26 @@ tested      = false
 name        = "spawn_vehicle"
 address     = "scm:0x00A5"
 convention  = "scm_handler"
-signature   = "fn(model: int) -> handle"
+signature   = "fn(model: int, x: float, y: float, z: float) -> handle"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/scm_bridge.md"
 sdk_ref     = "plugin_sa/game_sa/CCarCtrl.h / Commands::CREATE_CAR"
 sdk_command = "0x100A5"
-note        = "REQUEST_MODEL 0x0247 + HAS_MODEL_LOADED 0x0248 + CREATE_CAR en player.x/y/z. Devuelve -1 hasta que el modelo este cargado; handle registrado internamente."
+note        = "REQUEST_MODEL 0x0247 + HAS_MODEL_LOADED 0x0248 + CREATE_CAR con coordenadas dadas por el script (model:int, x/y/z:float, handle out). Devuelve -1 hasta que el modelo este cargado; handle registrado internamente."
 tested      = false
 
 [[native]]
 name        = "create_actor"
 address     = "scm:0x009A"
 convention  = "scm_handler"
-signature   = "fn(model: int) -> handle"
+signature   = "fn(model: int, x: float, y: float, z: float) -> handle"
 confidence  = "high"
 active      = true
 evidence    = "docs/evidence/scm_bridge.md"
 sdk_ref     = "plugin_sa/game_sa/CPools.h / Commands::CREATE_CHAR"
 sdk_command = "0x1009A"
-note        = "PED_TYPE_CIVMALE (4) + modelo + posicion real del jugador. Devuelve -1 hasta que el modelo este cargado."
+note        = "CREATE_CHAR pedType CIVMALE (4) + model:int + x/y/z:float + handle out, con coordenadas dadas por el script. Devuelve -1 hasta que el modelo este cargado."
 tested      = false
 
 [[native]]

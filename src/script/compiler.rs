@@ -732,8 +732,8 @@ fn native_arity(func: &NativeFunc) -> usize {
         NativeFunc::DrawCorona      => 7,  // x, y, z, radius, r, g, b
         // Puente SCM (Fase 3.6)
         NativeFunc::ScmProbe        => 0,
-        NativeFunc::SpawnVehicle    => 1,  // model
-        NativeFunc::CreateActor     => 1,  // model
+        NativeFunc::SpawnVehicle    => 4,  // model, x, y, z
+        NativeFunc::CreateActor     => 4,  // model, x, y, z
         NativeFunc::DeleteActor     => 1,  // handle
         NativeFunc::GiveWeapon      => 3,  // handle, weapon, ammo
     }

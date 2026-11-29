@@ -99,7 +99,12 @@ opcodes son invocables y queda un solo evento de entrada.
   VAs: `0x4648E0` / `0x469EB0` según plugin-sdk. Ficha: `docs/evidence/scm_bridge.md`.
 - **Fase 3.6 cableada**: 5 nativas nuevas pasan por `ScmCall` (WAIT, REQUEST_MODEL,
   HAS_MODEL_LOADED, CREATE_CAR, CREATE_CHAR, DELETE_CHAR, GIVE_WEAPON_TO_CHAR) con
-  handles opacos validados por tabla interna y posición leída al momento de la llamada.
+  handles opacos validados por tabla interna. `spawn_vehicle(model,x,y,z)` y
+  `create_actor(model,x,y,z)` usan **coordenadas elegidas por el script** (firmas
+  verificadas contra plugin-sdk: `CREATE_CAR` = int+float×3+var, `CREATE_CHAR` =
+  int pedType+int model+float×3+var). `player.x/y/z` se lee al momento de la llamada
+  para los blips/coronas. `delete_actor` solo borra; la recreación era del flag
+  `pedir_actor` en el script de prueba, ya corregido.
 - **Tests**: 9 tests unitarios en `cargo test --target i686-pc-windows-msvc`
   (IDs, empaquetado de tipos, cadenas Pascal, índices de variables locales, límites,
   comandos CREATE_CAR/GIVE_WEAPON_TO_CHAR y layout).
@@ -245,3 +250,4 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | Primer arranque real: hook y F6/F7/F9/F2/F3/F8 OK; F4 crash por VAs de wanted bajadas `0xC00` → corregidas a `0x562470`/`0x562570`/`0x561E70`/`0x609F10` y `set_wanted` vía `CPlayerPed::SetWantedLevel`. Sprite de blip 41. Log de `DrawCorona` desactivado por defecto. Añadido `PRUEBA-WAIT.rscript` (F12) y trazas wait/resume. |
 | 2026-11-29 | **Validación completa en juego**: F4/F5 sin crash, F10/F12 con pause→resume→spawn posterior, coronas sin `warn[W01]`, mensajes visibles. 23 entradas de `natives.toml` marcadas `tested=true`. Fase 3.5 ✅; porcentaje revisado a ≈29 % (útil para mods ≈68 %). |
 | 2026-11-29 | Fase 3.6 cableada: `scm_probe`, `spawn_vehicle`, `create_actor`, `delete_actor`, `give_weapon` vía `ScmCall`; handles opacos con tabla; 9 tests. Corregido `player.x/y/z` con `CPlaceable::GetPosition()` de plugin-sdk (antes `(0,0,0)`). Catálogo 58 entradas, ≈32 % global. |
+| 2026-11-29 | Validado en juego: vehículo y actor aparecen, F1 muestra blip en la posición real. `spawn_vehicle`/`create_actor` ahora aceptan `x,y,z` explícitos (antes solo modelo, siempre en el jugador). Corregido el script de prueba: `NUM4` apaga `pedir_actor` para que `on frame` no vuelva a crear el actor. |
