@@ -48,6 +48,24 @@ pub fn call_native(func: &NativeFunc, args: &[Value]) -> Result<Value, VmError> 
         NativeFunc::CreateActor  => native_create_actor(args),
         NativeFunc::DeleteActor  => native_delete_actor(args),
         NativeFunc::GiveWeapon   => native_give_weapon(args),
+        // Cinemáticas (Fase 5)
+        NativeFunc::CameraFixed          => native_camera_fixed(args),
+        NativeFunc::CameraPoint          => native_camera_point(args),
+        NativeFunc::CameraRestore        => scm_call0(opcodes::RESTORE_CAMERA, "RESTORE_CAMERA"),
+        NativeFunc::CameraRestoreJumpcut => scm_call0(opcodes::RESTORE_CAMERA_JUMPCUT, "RESTORE_CAMERA_JUMPCUT"),
+        NativeFunc::CameraBehindPlayer   => scm_call0(opcodes::SET_CAMERA_BEHIND_PLAYER, "SET_CAMERA_BEHIND_PLAYER"),
+        NativeFunc::CameraZoom           => native_camera_zoom(args),
+        NativeFunc::FadeOut              => native_fade(args, 0),
+        NativeFunc::FadeIn               => native_fade(args, 1),
+        NativeFunc::FadeColour           => native_fade_colour(args),
+        NativeFunc::FadeStatus           => native_fade_status(),
+        NativeFunc::Widescreen           => native_widescreen(args),
+        NativeFunc::TimeScale            => native_time_scale(args),
+        NativeFunc::CutsceneLoad         => native_cutscene_load(args),
+        NativeFunc::CutsceneStart        => scm_call0(opcodes::START_CUTSCENE, "START_CUTSCENE"),
+        NativeFunc::CutsceneFinished     => native_cutscene_finished(),
+        NativeFunc::CutsceneClear        => scm_call0(opcodes::CLEAR_CUTSCENE, "CLEAR_CUTSCENE"),
+        NativeFunc::CutsceneOffset       => native_cutscene_offset(args),
         // Wait is handled directly by the VM's Opcode::Wait, never reaches here.
         NativeFunc::Wait => Err(VmError {
             msg: String::from("wait() must be compiled to Opcode::Wait"),
@@ -751,5 +769,113 @@ fn native_give_weapon(args: &[Value]) -> Result<Value, VmError> {
             .map_err(scm_err)?;
         crate::log!("SCM GIVE_WEAPON_TO_CHAR({}, weapon={}, ammo={})", handle, weapon, ammo);
     }
+    Ok(Value::Nil)
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// FASE 5 — CINEMÁTICAS (cámara, fade, widescreen y cutscenes)
+// ════════════════════════════════════════════════════════════════════════════
+//
+// Fuente: plugin-sdk ScriptCommandNames.h (bloque GTA SA) y CCamera.h.
+// Todas pasan por el puente SCM; el estado lo gestiona el propio motor.
+
+fn scm_call0(id: u32, name: &str) -> Result<Value, VmError> {
+    ScmCall::new(id).call().map_err(scm_err)?;
+    crate::log!("SCM {}", name);
+    Ok(Value::Nil)
+}
+
+fn arg_bool(args: &[Value], idx: usize) -> Result<bool, VmError> {
+    match args.get(idx) {
+        Some(Value::Bool(b)) => Ok(*b),
+        Some(Value::Int(n))  => Ok(*n != 0),
+        _ => Err(VmError { msg: String::from("expected bool"), line: 0 }),
+    }
+}
+
+/// SET_FIXED_CAMERA_POSITION 0x015F — 6 floats.
+fn native_camera_fixed(args: &[Value]) -> Result<Value, VmError> {
+    let mut c = ScmCall::new(opcodes::SET_FIXED_CAMERA_POSITION);
+    for i in 0..6 { c.arg_f32(arg_f32(args, i)?); }
+    c.call().map_err(scm_err)?;
+    crate::log!("SCM SET_FIXED_CAMERA_POSITION");
+    Ok(Value::Nil)
+}
+
+/// POINT_CAMERA_AT_POINT 0x0160 — 3 floats + modo (int).
+fn native_camera_point(args: &[Value]) -> Result<Value, VmError> {
+    let mut c = ScmCall::new(opcodes::POINT_CAMERA_AT_POINT);
+    c.arg_f32(arg_f32(args, 0)?).arg_f32(arg_f32(args, 1)?).arg_f32(arg_f32(args, 2)?);
+    c.arg_i32(arg_i32(args, 3)?);
+    c.call().map_err(scm_err)?;
+    Ok(Value::Nil)
+}
+
+/// SET_CAMERA_ZOOM 0x032A — 1 float.
+fn native_camera_zoom(args: &[Value]) -> Result<Value, VmError> {
+    ScmCall::new(opcodes::SET_CAMERA_ZOOM).arg_f32(arg_f32(args, 0)?).call().map_err(scm_err)?;
+    Ok(Value::Nil)
+}
+
+/// DO_FADE 0x016A — (ms: int, flag: 0=fade out, 1=fade in).
+fn native_fade(args: &[Value], flag: i32) -> Result<Value, VmError> {
+    let ms = arg_i32(args, 0)?.max(0);
+    ScmCall::new(opcodes::DO_FADE).arg_i32(ms).arg_i32(flag).call().map_err(scm_err)?;
+    crate::log!("SCM DO_FADE(ms={}, flag={})", ms, flag);
+    Ok(Value::Nil)
+}
+
+/// SET_FADING_COLOUR 0x0169 — 3 ints (r,g,b).
+fn native_fade_colour(args: &[Value]) -> Result<Value, VmError> {
+    let mut c = ScmCall::new(opcodes::SET_FADING_COLOUR);
+    for i in 0..3 { c.arg_i32(arg_i32(args, i)?.clamp(0, 255)); }
+    c.call().map_err(scm_err)?;
+    Ok(Value::Nil)
+}
+
+/// GET_FADING_STATUS 0x016B — resultado en variable local.
+fn native_fade_status() -> Result<Value, VmError> {
+    let mut status = 0i32;
+    ScmCall::new(opcodes::GET_FADING_STATUS).out_i32(&mut status).call().map_err(scm_err)?;
+    Ok(Value::Int(status))
+}
+
+/// SWITCH_WIDESCREEN 0x02A3 — 1 int (0/1).
+fn native_widescreen(args: &[Value]) -> Result<Value, VmError> {
+    let on = arg_bool(args, 0)?;
+    ScmCall::new(opcodes::SWITCH_WIDESCREEN).arg_i32(if on { 1 } else { 0 }).call().map_err(scm_err)?;
+    crate::log!("SCM SWITCH_WIDESCREEN({})", on);
+    Ok(Value::Nil)
+}
+
+/// SET_TIME_SCALE 0x015D — 1 float.
+fn native_time_scale(args: &[Value]) -> Result<Value, VmError> {
+    let v = arg_f32(args, 0)?.max(0.0);
+    ScmCall::new(opcodes::SET_TIME_SCALE).arg_f32(v).call().map_err(scm_err)?;
+    Ok(Value::Nil)
+}
+
+/// LOAD_CUTSCENE 0x02E4 — nombre corto de 8 bytes (STATIC_SHORT_STRING).
+fn native_cutscene_load(args: &[Value]) -> Result<Value, VmError> {
+    let name = match args.get(0) {
+        Some(Value::Str(s)) => s.as_str(),
+        _ => return Err(VmError { msg: String::from("cutscene_load expects string"), line: 0 }),
+    };
+    ScmCall::new(opcodes::LOAD_CUTSCENE).arg_short_string(name).call().map_err(scm_err)?;
+    crate::log!("SCM LOAD_CUTSCENE('{}')", name);
+    Ok(Value::Nil)
+}
+
+/// HAS_CUTSCENE_FINISHED 0x02E9 — devuelve el bit de condición.
+fn native_cutscene_finished() -> Result<Value, VmError> {
+    let done = ScmCall::new(opcodes::HAS_CUTSCENE_FINISHED).call().map_err(scm_err)?;
+    Ok(Value::Bool(done))
+}
+
+/// SET_CUTSCENE_OFFSET 0x0244 — 3 floats.
+fn native_cutscene_offset(args: &[Value]) -> Result<Value, VmError> {
+    let mut c = ScmCall::new(opcodes::SET_CUTSCENE_OFFSET);
+    for i in 0..3 { c.arg_f32(arg_f32(args, i)?); }
+    c.call().map_err(scm_err)?;
     Ok(Value::Nil)
 }

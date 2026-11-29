@@ -679,7 +679,25 @@ impl Compiler {
                     | NativeFunc::SpawnVehicle
                     | NativeFunc::CreateActor
                     | NativeFunc::DeleteActor
-                    | NativeFunc::GiveWeapon => {} // allowed
+                    | NativeFunc::GiveWeapon
+                    // Cinemáticas (Fase 5)
+                    | NativeFunc::CameraFixed
+                    | NativeFunc::CameraPoint
+                    | NativeFunc::CameraRestore
+                    | NativeFunc::CameraRestoreJumpcut
+                    | NativeFunc::CameraBehindPlayer
+                    | NativeFunc::CameraZoom
+                    | NativeFunc::FadeOut
+                    | NativeFunc::FadeIn
+                    | NativeFunc::FadeColour
+                    | NativeFunc::FadeStatus
+                    | NativeFunc::Widescreen
+                    | NativeFunc::TimeScale
+                    | NativeFunc::CutsceneLoad
+                    | NativeFunc::CutsceneStart
+                    | NativeFunc::CutsceneFinished
+                    | NativeFunc::CutsceneClear
+                    | NativeFunc::CutsceneOffset => {} // allowed
                 }
                 for arg in args {
                     self.emit_expr(arg, line)?;
@@ -736,5 +754,23 @@ fn native_arity(func: &NativeFunc) -> usize {
         NativeFunc::CreateActor     => 4,  // model, x, y, z
         NativeFunc::DeleteActor     => 1,  // handle
         NativeFunc::GiveWeapon      => 3,  // handle, weapon, ammo
+        // Cinemáticas (Fase 5)
+        NativeFunc::CameraFixed         => 6, // x,y,z, tx,ty,tz
+        NativeFunc::CameraPoint         => 4, // x,y,z, mode
+        NativeFunc::CameraRestore       => 0,
+        NativeFunc::CameraRestoreJumpcut=> 0,
+        NativeFunc::CameraBehindPlayer  => 0,
+        NativeFunc::CameraZoom          => 1,
+        NativeFunc::FadeOut             => 1,
+        NativeFunc::FadeIn              => 1,
+        NativeFunc::FadeColour          => 3,
+        NativeFunc::FadeStatus          => 0,
+        NativeFunc::Widescreen          => 1,
+        NativeFunc::TimeScale           => 1,
+        NativeFunc::CutsceneLoad        => 1,
+        NativeFunc::CutsceneStart       => 0,
+        NativeFunc::CutsceneFinished    => 0,
+        NativeFunc::CutsceneClear       => 0,
+        NativeFunc::CutsceneOffset      => 3,
     }
 }

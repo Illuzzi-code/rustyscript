@@ -126,6 +126,24 @@ pub enum NativeFunc {
     CreateActor,     // (model: int) -> handle
     DeleteActor,     // (handle: int)
     GiveWeapon,      // (handle: int, weapon: int, ammo: int)
+    // Fase 5 — cinemáticas (cámara / fade / cutscenes) vía opcodes SCM
+    CameraFixed,     // (x,y,z, tx,ty,tz)
+    CameraPoint,     // (x,y,z, mode)
+    CameraRestore,
+    CameraRestoreJumpcut,
+    CameraBehindPlayer,
+    CameraZoom,      // (zoom: float)
+    FadeOut,         // (ms: int)
+    FadeIn,          // (ms: int)
+    FadeColour,      // (r,g,b: int)
+    FadeStatus,      // () -> int
+    Widescreen,      // (on: bool)
+    TimeScale,       // (value: float)
+    CutsceneLoad,    // (name: string)
+    CutsceneStart,
+    CutsceneFinished,// () -> bool
+    CutsceneClear,
+    CutsceneOffset,  // (x,y,z)
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -747,6 +765,24 @@ fn ident_to_native_func(s: &str) -> Option<NativeFunc> {
         "create_actor"   => Some(NativeFunc::CreateActor),
         "delete_actor"   => Some(NativeFunc::DeleteActor),
         "give_weapon"    => Some(NativeFunc::GiveWeapon),
+        // Cinemáticas (Fase 5)
+        "camera_fixed"          => Some(NativeFunc::CameraFixed),
+        "camera_point"          => Some(NativeFunc::CameraPoint),
+        "camera_restore"        => Some(NativeFunc::CameraRestore),
+        "camera_restore_jumpcut"=> Some(NativeFunc::CameraRestoreJumpcut),
+        "camera_behind_player"  => Some(NativeFunc::CameraBehindPlayer),
+        "camera_zoom"           => Some(NativeFunc::CameraZoom),
+        "fade_out"              => Some(NativeFunc::FadeOut),
+        "fade_in"               => Some(NativeFunc::FadeIn),
+        "fade_colour"           => Some(NativeFunc::FadeColour),
+        "fade_status"           => Some(NativeFunc::FadeStatus),
+        "widescreen"            => Some(NativeFunc::Widescreen),
+        "time_scale"            => Some(NativeFunc::TimeScale),
+        "cutscene_load"         => Some(NativeFunc::CutsceneLoad),
+        "cutscene_start"        => Some(NativeFunc::CutsceneStart),
+        "cutscene_finished"     => Some(NativeFunc::CutsceneFinished),
+        "cutscene_clear"        => Some(NativeFunc::CutsceneClear),
+        "cutscene_offset"       => Some(NativeFunc::CutsceneOffset),
         _                => None,
     }
 }

@@ -83,7 +83,7 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 
 ---
 
-## Estado del proyecto: **Fase 3.6 cerrada · Fase 4 en curso**
+## Estado del proyecto: **Fase 3.6 cerrada · Fase 4 en curso · Fase 5 (cinemáticas) iniciada**
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -93,7 +93,8 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 | **Fase 3** | Lenguaje RustyScript: lexer, parser, compilador, VM, loader y nativas | ✅ Implementada y ejecutándose en juego |
 | **Fase 3.5** | Blips, nivel de búsqueda y coronas | ✅ **Implementadas y validadas en juego** (29-11-2026) |
 | **Fase 3.6** | Puente SCM estilo plugin-sdk en Rust seguro | ✅ **Cerrada**: vehículos, actores, armas y borrado validados en juego |
-| **Fase 4** | Configuración por archivo `.toml`, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` cargado en tiempo de ejecución; 15 tests |
+| **Fase 4** | Configuración por archivo `.toml`, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` cargado en tiempo de ejecución; 16 tests |
+| **Fase 5** | Cinemáticas: cámara, fade, widescreen y cutscenes vía SCM | 🟡 **Iniciada**: 17 nativas nuevas; validación en juego pendiente |
 
 Evidencia de la fase actual (log real de una partida, `RustyMod.log`):
 
@@ -113,7 +114,7 @@ VM: CallNative(SetWanted, argc=1) -> set_wanted(3)
 
 - ✅ `show_message`, coronas, blips y `wait()` confirmados en juego (ver sección de validación).
 - Activar `player.money` solo tras verificarlo en juego (hoy devuelve `0`).
-- ✅ `cargo test` ya existe (15 tests: SCM, lexer, parser, compiler y config); ampliarlo a VM.
+- ✅ `cargo test` ya existe (16 tests: SCM, lexer, parser, compiler, config y cadenas SCM); ampliarlo a VM.
 - ✅ VAs `0x4648E0` / `0x469EB0` verificadas con firma en el juego instalado; queda
   probar un opcode real en partida antes de cablear el puente a nativas
   (`docs/evidence/scm_bridge.md`).
@@ -145,9 +146,10 @@ al objetivo). Resultados del primer arranque con `scripts/PRUEBA-RustyScript.rsc
 | Fase 3.6 (`spawn_vehicle`/`create_actor`/`give_weapon`/`delete_actor`) | ✅ **Validada**: NUM1/NUM2 crean entidades en coordenadas dadas, NUM3 da arma, NUM4 borra sin recrear |
 
 **Resultado: Fases 0-3.6 cerradas y validadas en juego; Fase 4 iniciada.**
-`docs/natives.toml` marca 27 entradas como `tested = true` y 38 como activas. El detalle de
-la corrección de VAs, del puente y de la posición está en `docs/evidence/scm_bridge.md`,
-`docs/evidence/ped_position.md` y `PROGRESS.md`.
+`docs/natives.toml` marca 27 entradas como `tested = true` y 55 como activas. El detalle de
+la corrección de VAs, del puente, de la posición y de las cinemáticas está en
+`docs/evidence/scm_bridge.md`, `docs/evidence/ped_position.md`, `docs/evidence/cinematics.md`
+y `PROGRESS.md`.
 
 ---
 
@@ -234,6 +236,7 @@ on key F2 {
 | Efectos | `draw_corona(x,y,z,radius,r,g,b)` (llamar cada frame) |
 | Control | `wait(ms)`, `scm_probe()` (opt-in, `config::SCM_PROBE_ENABLED`) |
 | Entidades (puente SCM) | `spawn_vehicle(model, x, y, z) -> handle`, `create_actor(model, x, y, z) -> handle`, `delete_actor(handle)`, `give_weapon(handle, weapon, ammo)` |
+| Cinemáticas (puente SCM) | `camera_fixed(x,y,z,tx,ty,tz)`, `camera_point(x,y,z,mode)`, `camera_restore()`, `camera_restore_jumpcut()`, `camera_behind_player()`, `camera_zoom(v)`, `fade_out(ms)`, `fade_in(ms)`, `fade_colour(r,g,b)`, `fade_status()`, `widescreen(on)`, `time_scale(v)`, `cutscene_load(name)`, `cutscene_start()`, `cutscene_finished()`, `cutscene_clear()`, `cutscene_offset(x,y,z)` |
 
 Desactivada: `player.money` (confianza MEDIA, devuelve `0` hasta prueba en juego).
 
@@ -260,7 +263,7 @@ Tests unitarios (no necesitan el juego; validan el empaquetado SCM y el layout):
 
 ```powershell
 cargo test --target i686-pc-windows-msvc
-# 15 passed; 0 failed
+# 16 passed; 0 failed
 ```
 
 Instalación:

@@ -22,7 +22,10 @@ pub const PARAM_LOCAL_VAR: u8 = 3;
 pub const PARAM_INT8: u8 = 4;
 pub const PARAM_INT16: u8 = 5;
 pub const PARAM_FLOAT: u8 = 6;
-pub const PARAM_PASCAL_STRING: u8 = 15;
+// eScriptParameterType de CRunningScript.h: 9 = STATIC_SHORT_STRING (8 bytes),
+// 14 = STATIC_PASCAL_STRING. (El valor 15 es LONG_STRING, no Pascal.)
+pub const PARAM_SHORT_STRING: u8 = 9;
+pub const PARAM_PASCAL_STRING: u8 = 14;
 
 /// Máximo índice de variable local en GTA SA (32 slots: 0..31).
 pub const MAX_LVAR: u16 = 31;
@@ -168,6 +171,18 @@ impl<'a> ScmCall<'a> {
         self
     }
 
+    /// Cadena corta de GTA SA (tipo 9): 8 bytes fijos, rellenos con 0.
+    /// La usan comandos como LOAD_CUTSCENE (nombre de 8 caracteres).
+    pub fn arg_short_string(&mut self, s: &str) -> &mut Self {
+        let mut buf = [0u8; 8];
+        for (dst, src) in buf.iter_mut().zip(s.bytes()).take(7) {
+            *dst = src;
+        }
+        self.push(&[PARAM_SHORT_STRING]);
+        self.push(&buf);
+        self
+    }
+
     /// Parámetro de salida numérico: el juego escribe en `m_aLocalVars[idx]`
     /// y nosotros copiamos el valor de vuelta después de `ProcessOneCommand`.
     pub fn out_i32(&mut self, out: &'a mut i32) -> &mut Self {
@@ -294,6 +309,15 @@ mod tests {
         let mut c = ScmCall::new(opcodes::PRINT_HELP);
         c.arg_str("HOLA");
         assert_eq!(&c.code()[2..], &[PARAM_PASCAL_STRING, 4, b'H', b'O', b'L', b'A']);
+    }
+
+    #[test]
+    fn cadena_corta_para_cutscene() {
+        let mut c = ScmCall::new(opcodes::LOAD_CUTSCENE);
+        c.arg_short_string("INTRO");
+        assert_eq!(&c.code()[2..], &[
+            PARAM_SHORT_STRING, b'I', b'N', b'T', b'R', b'O', 0, 0, 0,
+        ]);
     }
 
     #[test]

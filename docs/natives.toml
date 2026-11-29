@@ -5,8 +5,8 @@
 #                   src/script/natives.rs y src/script/vm.rs
 # Referencia de ingeniería inversa: BASE-PARA-PROGRAMAR/ (plugin-sdk, NO versionado)
 #
-# Estado: 58 entradas en total
-#         38 activas (30 funciones + 8 campos de player; incluye 5 del puente SCM)
+# Estado: 75 entradas en total
+#         55 activas (47 funciones + 8 campos de player; incluye 22 del puente SCM)
 #         20 desactivadas: player.money (confianza MEDIA) + 19 planificadas/documentadas
 #         27 confirmadas en juego (tested = true), incluidas player.x/y/z (F1)
 #
@@ -786,3 +786,211 @@ sdk_ref     = "plugin_sa/game_sa/CPed.h / Commands::GIVE_WEAPON_TO_CHAR"
 sdk_command = "0x101B2"
 note        = "Solo acepta handles registrados por el puente. Arma 22 = pistol, 90 = minigun."
 tested      = true   # confirmado en juego 2026-11-29 (NUM1..NUM4)
+# ── Fase 5 — cinematicas (camara / fade / cutscenes) via SCM ──────────────
+
+[[native]]
+name = "camera_fixed"
+address = "scm:0x015F"
+convention = "scm_handler"
+signature = "fn(x: float, y: float, z: float, tx: float, ty: float, tz: float)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "plugin_sa/game_sa/CCamera.h / Commands::SET_FIXED_CAMERA_POSITION"
+sdk_command = "0x1015F"
+note = "6 floats: posicion de camara y punto al que mira. Restaurar con camera_restore()."
+tested = false
+
+[[native]]
+name = "camera_point"
+address = "scm:0x0160"
+convention = "scm_handler"
+signature = "fn(x: float, y: float, z: float, mode: int)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "plugin_sa/game_sa/CCamera.h / Commands::POINT_CAMERA_AT_POINT"
+sdk_command = "0x10160"
+tested = false
+
+[[native]]
+name = "camera_restore"
+address = "scm:0x015A"
+convention = "scm_handler"
+signature = "fn()"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "CCamera::Restore"
+sdk_command = "0x1015A"
+tested = false
+
+[[native]]
+name = "camera_restore_jumpcut"
+address = "scm:0x02EB"
+convention = "scm_handler"
+signature = "fn()"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "CCamera::RestoreWithJumpCut"
+sdk_command = "0x102EB"
+tested = false
+
+[[native]]
+name = "camera_behind_player"
+address = "scm:0x0373"
+convention = "scm_handler"
+signature = "fn()"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "Commands::SET_CAMERA_BEHIND_PLAYER"
+sdk_command = "0x10373"
+tested = false
+
+[[native]]
+name = "camera_zoom"
+address = "scm:0x032A"
+convention = "scm_handler"
+signature = "fn(zoom: float)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "Commands::SET_CAMERA_ZOOM"
+sdk_command = "0x1032A"
+tested = false
+
+[[native]]
+name = "fade_out"
+address = "scm:0x016A"
+convention = "scm_handler"
+signature = "fn(ms: int)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "CCamera::Fade / Commands::DO_FADE"
+sdk_command = "0x1016A (flag=0)"
+tested = false
+
+[[native]]
+name = "fade_in"
+address = "scm:0x016A"
+convention = "scm_handler"
+signature = "fn(ms: int)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "CCamera::Fade / Commands::DO_FADE"
+sdk_command = "0x1016A (flag=1)"
+tested = false
+
+[[native]]
+name = "fade_colour"
+address = "scm:0x0169"
+convention = "scm_handler"
+signature = "fn(r: int, g: int, b: int)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "CCamera::SetFadeColour"
+sdk_command = "0x10169"
+tested = false
+
+[[native]]
+name = "fade_status"
+address = "scm:0x016B"
+convention = "scm_handler"
+signature = "fn() -> int"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "CCamera::GetScreenFadeStatus"
+sdk_command = "0x1016B"
+tested = false
+
+[[native]]
+name = "widescreen"
+address = "scm:0x02A3"
+convention = "scm_handler"
+signature = "fn(on: bool)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "CCamera::DrawBordersForWideScreen / Commands::SWITCH_WIDESCREEN"
+sdk_command = "0x102A3"
+tested = false
+
+[[native]]
+name = "time_scale"
+address = "scm:0x015D"
+convention = "scm_handler"
+signature = "fn(value: float)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "Commands::SET_TIME_SCALE"
+sdk_command = "0x1015D"
+note = "0.5 = ralenti, 1.0 = normal. clamp >= 0."
+tested = false
+
+[[native]]
+name = "cutscene_load"
+address = "scm:0x02E4"
+convention = "scm_handler"
+signature = "fn(name: string)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "Commands::LOAD_CUTSCENE"
+sdk_command = "0x102E4"
+note = "Cadena corta de 8 bytes (STATIC_SHORT_STRING=9). Nombre de cutscene del juego."
+tested = false
+
+[[native]]
+name = "cutscene_start"
+address = "scm:0x02E7"
+convention = "scm_handler"
+signature = "fn()"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "Commands::START_CUTSCENE"
+sdk_command = "0x102E7"
+tested = false
+
+[[native]]
+name = "cutscene_finished"
+address = "scm:0x02E9"
+convention = "scm_handler"
+signature = "fn() -> bool"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "Commands::HAS_CUTSCENE_FINISHED"
+sdk_command = "0x102E9"
+tested = false
+
+[[native]]
+name = "cutscene_clear"
+address = "scm:0x02EA"
+convention = "scm_handler"
+signature = "fn()"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "Commands::CLEAR_CUTSCENE"
+sdk_command = "0x102EA"
+tested = false
+
+[[native]]
+name = "cutscene_offset"
+address = "scm:0x0244"
+convention = "scm_handler"
+signature = "fn(x: float, y: float, z: float)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/cinematics.md"
+sdk_ref = "Commands::SET_CUTSCENE_OFFSET / CCamera::SetCamCutSceneOffSet"
+sdk_command = "0x10244"
+tested = false
