@@ -157,8 +157,10 @@ hemos validado en juego que ese campo sea el dinero mostrado (hay `m_nDisplayMon
 
 Orden de menor a mayor riesgo, reutilizando `ScmCall`:
 
-1. **Identidad y control**: `player_char()`, `player_playing()`, `player_alive()`,
-   `player_dead()`, `player_control()`, `player_invincible()`.
+1. ✅ **Grupo 1 implementado** (2026-11-29): `player_char()`, `player_playing()`,
+   `player_alive()`, `player_dead()`, `player_control(on)`, `player_invincible(on)`.
+   Todos pasan por `ScmCall` con índice 0 implícito; el handle de `player_char()` no se
+   registra como borrable. Prueba: `scripts/PRUEBA-PLAYER.rscript`.
 2. **Salud/armadura por opcode** (manteniendo los directos como fallback):
    `player_health_above()`, `player_armor_add()`, `player_max_health_up()`,
    `player_max_armor()`.

@@ -66,6 +66,13 @@ pub fn call_native(func: &NativeFunc, args: &[Value]) -> Result<Value, VmError> 
         NativeFunc::CutsceneFinished     => native_cutscene_finished(),
         NativeFunc::CutsceneClear        => scm_call0(opcodes::CLEAR_CUTSCENE, "CLEAR_CUTSCENE"),
         NativeFunc::CutsceneOffset       => native_cutscene_offset(args),
+        // Fase 6 grupo 1 — jugador principal
+        NativeFunc::PlayerChar           => native_player_char(),
+        NativeFunc::PlayerPlaying        => scm_cond(opcodes::IS_PLAYER_PLAYING, "IS_PLAYER_PLAYING"),
+        NativeFunc::PlayerAlive          => scm_cond(opcodes::IS_PLAYER_STILL_ALIVE, "IS_PLAYER_STILL_ALIVE"),
+        NativeFunc::PlayerDead           => scm_cond(opcodes::IS_PLAYER_DEAD, "IS_PLAYER_DEAD"),
+        NativeFunc::PlayerControl        => native_player_bool_cmd(opcodes::SET_PLAYER_CONTROL, "SET_PLAYER_CONTROL", args),
+        NativeFunc::PlayerInvincible     => native_player_bool_cmd(opcodes::SET_PLAYER_INVINCIBLE, "SET_PLAYER_INVINCIBLE", args),
         // Wait is handled directly by the VM's Opcode::Wait, never reaches here.
         NativeFunc::Wait => Err(VmError {
             msg: String::from("wait() must be compiled to Opcode::Wait"),
@@ -952,6 +959,39 @@ fn native_cutscene_offset(args: &[Value]) -> Result<Value, VmError> {
     let mut c = ScmCall::new(opcodes::SET_CUTSCENE_OFFSET);
     for i in 0..3 { c.arg_f32(arg_f32(args, i)?); }
     c.call().map_err(scm_err)?;
+    Ok(Value::Nil)
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// FASE 6 GRUPO 1 — JUGADOR PRINCIPAL (índice 0 implícito)
+// ════════════════════════════════════════════════════════════════════════════
+
+/// Comando condicional de jugador: un parámetro (índice 0) y devuelve m_bCondResult.
+fn scm_cond(id: u32, name: &str) -> Result<Value, VmError> {
+    let cond = ScmCall::new(id).arg_i32(0).call().map_err(scm_err)?;
+    crate::log!("SCM {} -> {}", name, cond);
+    Ok(Value::Bool(cond))
+}
+
+/// GET_PLAYER_CHAR 0x01F5 — (índice 0) → handle SCM del CPed del jugador.
+/// No se registra en la tabla de entidades borrables: borrar al jugador sería
+/// peligroso. Se usará en el grupo 2 para comandos `CHAR_*`.
+fn native_player_char() -> Result<Value, VmError> {
+    let mut handle = -1i32;
+    ScmCall::new(opcodes::GET_PLAYER_CHAR)
+        .arg_i32(0)
+        .out_i32(&mut handle)
+        .call()
+        .map_err(scm_err)?;
+    crate::log!("SCM GET_PLAYER_CHAR -> {}", handle);
+    Ok(Value::Int(handle))
+}
+
+/// SET_PLAYER_CONTROL 0x01B4 / SET_PLAYER_INVINCIBLE 0x012D — (índice 0, bool).
+fn native_player_bool_cmd(id: u32, name: &str, args: &[Value]) -> Result<Value, VmError> {
+    let on = arg_bool(args, 0)?;
+    ScmCall::new(id).arg_i32(0).arg_i32(if on { 1 } else { 0 }).call().map_err(scm_err)?;
+    crate::log!("SCM {}(0, {})", name, on);
     Ok(Value::Nil)
 }
 

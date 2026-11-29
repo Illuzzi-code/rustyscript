@@ -144,6 +144,13 @@ pub enum NativeFunc {
     CutsceneFinished,// () -> bool
     CutsceneClear,
     CutsceneOffset,  // (x,y,z)
+    // Fase 6 grupo 1 — jugador principal (índice 0 implícito)
+    PlayerChar,      // () -> handle
+    PlayerPlaying,   // () -> bool
+    PlayerAlive,     // () -> bool
+    PlayerDead,      // () -> bool
+    PlayerControl,   // (on: bool)
+    PlayerInvincible,// (on: bool)
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -788,6 +795,13 @@ fn ident_to_native_func(s: &str) -> Option<NativeFunc> {
         "cutscene_finished"     => Some(NativeFunc::CutsceneFinished),
         "cutscene_clear"        => Some(NativeFunc::CutsceneClear),
         "cutscene_offset"       => Some(NativeFunc::CutsceneOffset),
+        // Fase 6 grupo 1
+        "player_char"           => Some(NativeFunc::PlayerChar),
+        "player_playing"        => Some(NativeFunc::PlayerPlaying),
+        "player_alive"          => Some(NativeFunc::PlayerAlive),
+        "player_dead"           => Some(NativeFunc::PlayerDead),
+        "player_control"        => Some(NativeFunc::PlayerControl),
+        "player_invincible"     => Some(NativeFunc::PlayerInvincible),
         _                => None,
     }
 }

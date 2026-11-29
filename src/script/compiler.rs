@@ -697,7 +697,14 @@ impl Compiler {
                     | NativeFunc::CutsceneStart
                     | NativeFunc::CutsceneFinished
                     | NativeFunc::CutsceneClear
-                    | NativeFunc::CutsceneOffset => {} // allowed
+                    | NativeFunc::CutsceneOffset
+                    // Fase 6 grupo 1
+                    | NativeFunc::PlayerChar
+                    | NativeFunc::PlayerPlaying
+                    | NativeFunc::PlayerAlive
+                    | NativeFunc::PlayerDead
+                    | NativeFunc::PlayerControl
+                    | NativeFunc::PlayerInvincible => {} // allowed
                 }
                 for arg in args {
                     self.emit_expr(arg, line)?;
@@ -772,5 +779,12 @@ fn native_arity(func: &NativeFunc) -> usize {
         NativeFunc::CutsceneFinished    => 0,
         NativeFunc::CutsceneClear       => 0,
         NativeFunc::CutsceneOffset      => 3,
+        // Fase 6 grupo 1
+        NativeFunc::PlayerChar          => 0,
+        NativeFunc::PlayerPlaying       => 0,
+        NativeFunc::PlayerAlive         => 0,
+        NativeFunc::PlayerDead          => 0,
+        NativeFunc::PlayerControl       => 1,
+        NativeFunc::PlayerInvincible    => 1,
     }
 }

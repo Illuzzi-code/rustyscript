@@ -373,6 +373,15 @@ mod tests {
     }
 
     #[test]
+    fn get_player_char_codifica_indice_y_salida() {
+        let mut out = -1i32;
+        let mut c = ScmCall::new(opcodes::GET_PLAYER_CHAR);
+        c.arg_i32(0).out_i32(&mut out);
+        assert_eq!(&c.code()[..2], &[0xF5, 0x01]); // 0x01F5
+        assert_eq!(&c.code()[2..], &[PARAM_INT32, 0, 0, 0, 0, PARAM_LOCAL_VAR, 0, 0]);
+    }
+
+    #[test]
     fn layout_de_running_script() {
         assert_eq!(core::mem::size_of::<RunningScript>(), 0xE0);
         assert_eq!(core::mem::offset_of!(RunningScript, stack), 0x18);

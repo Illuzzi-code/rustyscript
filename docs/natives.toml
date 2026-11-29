@@ -5,8 +5,8 @@
 #                   src/script/natives.rs y src/script/vm.rs
 # Referencia de ingeniería inversa: BASE-PARA-PROGRAMAR/ (plugin-sdk, NO versionado)
 #
-# Estado: 75 entradas en total
-#         55 activas (47 funciones + 8 campos de player; incluye 22 del puente SCM)
+# Estado: 81 entradas en total
+#         61 activas (53 funciones + 8 campos de player; incluye 28 del puente SCM)
 #         20 desactivadas: player.money (confianza MEDIA) + 19 planificadas/documentadas
 #         34 confirmadas en juego (tested = true), incluidas player.x/y/z y cinemáticas básicas
 #
@@ -986,4 +986,80 @@ active = true
 evidence = "docs/evidence/cinematics.md"
 sdk_ref = "Commands::SET_CUTSCENE_OFFSET / CCamera::SetCamCutSceneOffSet"
 sdk_command = "0x10244"
+tested = false
+
+# ── Fase 6 grupo 1 — jugador principal (índice 0 implícito) ───────────────
+
+[[native]]
+name = "player_char"
+address = "scm:0x01F5"
+convention = "scm_handler"
+signature = "fn() -> handle"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::GET_PLAYER_CHAR"
+sdk_command = "0x101F5"
+note = "Devuelve handle SCM del CPed del jugador 0. No se registra como borrable."
+tested = false
+
+[[native]]
+name = "player_playing"
+address = "scm:0x0256"
+convention = "scm_handler"
+signature = "fn() -> bool"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::IS_PLAYER_PLAYING"
+sdk_command = "0x10256"
+tested = false
+
+[[native]]
+name = "player_alive"
+address = "scm:0x0116"
+convention = "scm_handler"
+signature = "fn() -> bool"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::IS_PLAYER_STILL_ALIVE"
+sdk_command = "0x10116"
+tested = false
+
+[[native]]
+name = "player_dead"
+address = "scm:0x0117"
+convention = "scm_handler"
+signature = "fn() -> bool"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::IS_PLAYER_DEAD"
+sdk_command = "0x10117"
+tested = false
+
+[[native]]
+name = "player_control"
+address = "scm:0x01B4"
+convention = "scm_handler"
+signature = "fn(on: bool)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::SET_PLAYER_CONTROL"
+sdk_command = "0x101B4"
+note = "Desactiva el control del jugador; llamar player_control(true) para restaurarlo."
+tested = false
+
+[[native]]
+name = "player_invincible"
+address = "scm:0x012D"
+convention = "scm_handler"
+signature = "fn(on: bool)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::SET_PLAYER_INVINCIBLE"
+sdk_command = "0x1012D"
 tested = false

@@ -93,7 +93,7 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 | **Fase 3** | Lenguaje RustyScript: lexer, parser, compilador, VM, loader y nativas | ✅ Implementada y ejecutándose en juego |
 | **Fase 3.5** | Blips, nivel de búsqueda y coronas | ✅ **Implementadas y validadas en juego** (29-11-2026) |
 | **Fase 3.6** | Puente SCM estilo plugin-sdk en Rust seguro | ✅ **Cerrada**: vehículos, actores, armas y borrado validados en juego |
-| **Fase 4** | Configuración por archivo `.toml`, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` cargado en tiempo de ejecución; 20 tests |
+| **Fase 4** | Configuración por archivo `.toml`, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` cargado en tiempo de ejecución; 21 tests |
 | **Fase 5** | Cinemáticas: cámara, fade, widescreen y cutscenes vía SCM | ✅ **Básica validada en juego** (NUM5..NUM0); comandos avanzados de cutscene pendientes |
 
 Evidencia de la fase actual (log real de una partida, `RustyMod.log`):
@@ -114,7 +114,7 @@ VM: CallNative(SetWanted, argc=1) -> set_wanted(3)
 
 - ✅ `show_message`, coronas, blips y `wait()` confirmados en juego (ver sección de validación).
 - Activar `player.money` solo tras verificarlo en juego (hoy devuelve `0`).
-- ✅ `cargo test` ya existe (20 tests: SCM, lexer, parser, compiler, config y cadenas SCM); ampliarlo a VM.
+- ✅ `cargo test` ya existe (21 tests: SCM, lexer, parser, compiler, config y cadenas SCM); ampliarlo a VM.
 - ✅ VAs `0x4648E0` / `0x469EB0` verificadas con firma en el juego instalado; queda
   probar un opcode real en partida antes de cablear el puente a nativas
   (`docs/evidence/scm_bridge.md`).
@@ -147,7 +147,7 @@ al objetivo). Resultados del primer arranque con `scripts/PRUEBA-RustyScript.rsc
 | Fase 5 (`camera_fixed`/`camera_point`/`camera_restore`/`fade_out`/`fade_in`/`widescreen`/`time_scale`) | ✅ **Validada**: NUM5 fija la cámara (015F + 0160 juntos cada frame), NUM6 apunta, NUM7 restaura, NUM8 fade, NUM9 widescreen, NUM0 ralentí |
 
 **Resultado: Fases 0-5 (básicas) cerradas y validadas en juego; Fase 4 en pulido.**
-`docs/natives.toml` marca 34 entradas como `tested = true` y 55 como activas. El detalle de
+`docs/natives.toml` marca 34 entradas como `tested = true` y 61 como activas. El detalle de
 la corrección de VAs, del puente, de la posición y de las cinemáticas está en
 `docs/evidence/scm_bridge.md`, `docs/evidence/ped_position.md`, `docs/evidence/cinematics.md`,
 `docs/evidence/player.md` y `PROGRESS.md`.
@@ -229,6 +229,7 @@ on key F2 {
 | Grupo | Funciones |
 |---|---|
 | Jugador | `player.health` (r/w), `player.max_health` (r), `player.armor` (r/w), `player.x/y/z` (r), `player.wanted_level` (r/w), `player.max_wanted` (r/w) |
+| Jugador — estado/control (Fase 6) | `player_char()`, `player_playing()`, `player_alive()`, `player_dead()`, `player_control(on)`, `player_invincible(on)` |
 | Pantalla | `show_help(texto)`, `show_message(texto, ms)` |
 | Mundo | `set_time(hora, minuto)`, `get_hour()`, `get_minute()`, `set_weather(id)` |
 | Vehículos | `spawn_rhino()`, `spawn_hydra()`, `spawn_hunter()`, `spawn_monster()`, `spawn_hotring()`, `spawn_stretch()`, `spawn_caddy()` |
@@ -264,7 +265,7 @@ Tests unitarios (no necesitan el juego; validan el empaquetado SCM y el layout):
 
 ```powershell
 cargo test --target i686-pc-windows-msvc
-# 20 passed; 0 failed
+# 21 passed; 0 failed
 ```
 
 Instalación:
