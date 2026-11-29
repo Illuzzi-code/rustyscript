@@ -190,13 +190,13 @@ Orden de menor a mayor riesgo, reutilizando `ScmCall`:
    `CWanted+0x2C`, `wanted_multiplier()` escribe `CWanted+0x14` (ambos offsets
    confirmados en `CWanted.h`), y `wanted_flashing()` usa el opcode SCM `0x057B`
    (sin parámetros).
-4. ✅ **Grupo 4 implementado**: `player.money` (r/w), `player_money_add(n)` y
-   `player_money_above(n)` usan `CPlayerInfo+0xB8` (i32) y `+0xBC` (display).
-   **Base correcta**: `CWorld::Players @ 0xB7CD98` contiene un **puntero** a
-   `CPlayerInfo[0]` (`*(0xB7CD98)`), no el array inline. Usar la dirección directa
-   devolvía 350 en vez del dinero real y las escrituras no persistían.
-   Los opcodes `ADD_SCORE 0109`, `IS_SCORE_GREATER 010A` y `STORE_SCORE 010B` quedan
-   catalogados pero sin invocar.
+4. ✅ **Grupo 4 implementado con opcodes canónicos**: `ADD_SCORE 0x0109`,
+   `IS_SCORE_GREATER 0x010A` y `STORE_SCORE 0x010B`, todos de **un solo parámetro**
+   (o una variable de salida en `STORE_SCORE`). Es la vía que usa CLEO y la que
+   mantiene el HUD sincronizado. Los intentos de escribir `CPlayerInfo+0xB8/+0xBC`
+   daban valores aleatorios (506, 9999999, 393849) porque el juego sincroniza el
+   dinero desde otro sitio; **se abandonó el acceso directo para dinero**.
+   `player.money = X` se implementa como `ADD_SCORE(X - STORE_SCORE())`.
 
    Semántica de la prueba: **M** = `player.money = 5000` (asignar), **N** =
    `player_money_add(250)` (sumar) y `player_money_above(1000)` (¿money > 1000?

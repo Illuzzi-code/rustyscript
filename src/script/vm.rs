@@ -513,7 +513,7 @@ fn load_field(f: &NativeField) -> Result<Value, VmError> {
             NativeField::X => Ok(Value::Float(crate::player::get_position().0)),
             NativeField::Y => Ok(Value::Float(crate::player::get_position().1)),
             NativeField::Z => Ok(Value::Float(crate::player::get_position().2)),
-            NativeField::Money => Ok(Value::Int(unsafe { crate::player::get_money() })),
+            NativeField::Money => Ok(Value::Int(crate::script::natives::money_get_value()?)),
             NativeField::WantedLevel => {
                 // Lee m_nWantedLevel (+0x2C) desde la cadena Players[0]->m_pPed->m_pPlayerData->m_pWanted.
                 // Safety: get_ped() valida el puntero; los offsets están verificados en docs/evidence/wanted.md.

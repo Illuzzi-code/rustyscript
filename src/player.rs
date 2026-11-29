@@ -30,14 +30,11 @@ pub unsafe fn get_ped() -> *mut u8 {
     ped_ptr as *mut u8
 }
 
-/// CWorld::Players @ 0xB7CD98 contiene un PUNTERO a CPlayerInfo[0]
-/// (game.rs: "El jugador 0 está en *(0xB7CD98 + 0x00)"). Usar la dirección
-/// directa leía campos equivocados (dinero 350 en vez del real).
+/// CWorld::Players es un array INLINE de CPlayerInfo en 0xB7CD98
+/// (plugin-sdk CWorld.cpp: `CPlayerInfo* CWorld::Players = (CPlayerInfo*)0xB7CD98`).
 #[inline]
 unsafe fn player_info_base() -> *mut u8 {
-    let p = (CWORLD_PLAYERS_NEW as *const usize).read();
-    if p == 0 || p < 0x10000 || p > 0xF0000000 { return core::ptr::null_mut(); }
-    p as *mut u8
+    CWORLD_PLAYERS_NEW as *mut u8
 }
 
 /// Máximo de armadura del jugador (u8 de CPlayerInfo+0x150).

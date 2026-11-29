@@ -1128,20 +1128,38 @@ fn native_wanted_flashing() -> Result<Value, VmError> {
 }
 
 
-/// Dinero del jugador — campos verificados de CPlayerInfo (+0xB8 y +0xBC).
-fn native_money_add(args: &[Value]) -> Result<Value, VmError> {
-    let v = arg_i32(args, 0)?;
-    unsafe { crate::player::add_money(v); }
-    crate::log!("player.money += {} -> {}", v, unsafe { crate::player::get_money() });
+/// Dinero del jugador vía opcodes canónicos del juego (un solo parámetro):
+/// ADD_SCORE 0109, IS_SCORE_GREATER 010A, STORE_SCORE 010B. Así el HUD se
+/// actualiza igual que en CLEO y no escribimos memoria a ciegas.
+pub fn money_add(v: i32) -> Result<Value, VmError> {
+    ScmCall::new(opcodes::ADD_SCORE).arg_i32(v).call().map_err(scm_err)?;
+    crate::log!("SCM ADD_SCORE({})", v);
     Ok(Value::Nil)
+}
+
+fn native_money_add(args: &[Value]) -> Result<Value, VmError> {
+    money_add(arg_i32(args, 0)?)
 }
 
 fn native_money_above(args: &[Value]) -> Result<Value, VmError> {
     let v = arg_i32(args, 0)?;
-    let money = unsafe { crate::player::get_money() };
-    let r = money > v;
-    crate::log!("player.money {} > {} -> {}", money, v, r);
+    let r = ScmCall::new(opcodes::IS_SCORE_GREATER).arg_i32(v).call().map_err(scm_err)?;
+    crate::log!("SCM IS_SCORE_GREATER({}) -> {}", v, r);
     Ok(Value::Bool(r))
+}
+
+/// Asignación: ADD_SCORE con la diferencia, para no escribir campos directos.
+pub fn money_set(v: i32) -> Result<(), VmError> {
+    let cur = money_get_value()?;
+    money_add(v - cur)?;
+    Ok(())
+}
+
+/// Lectura del dinero real con STORE_SCORE (variable local de salida).
+pub fn money_get_value() -> Result<i32, VmError> {
+    let mut out = 0i32;
+    ScmCall::new(opcodes::STORE_SCORE).out_i32(&mut out).call().map_err(scm_err)?;
+    Ok(out)
 }
 
 #[cfg(test)]

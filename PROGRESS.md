@@ -295,4 +295,5 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | **Fase 6 grupo 3 implementado**: wanted_no_drop (thiscall 0x562570 verificado), is_wanted/store_wanted (CWanted+0x2C), wanted_multiplier (+0x14), wanted_flashing (SCM 057B). 23 tests, catálogo 92 entradas. |
 | 2026-11-29 | **Grupos 3-4 validados/implementados**: wanted completo OK en juego (store=3, is_wanted=true, no-drop=5, multiplier=2, clear=0). Dinero activado leyendo `CPlayerInfo+0xB8/+0xBC`; script `PRUEBA-DINERO.rscript` con teclas M/N/B. Catálogo 94 entradas. |
 | 2026-11-29 | Fix dinero: `CWorld::Players 0xB7CD98` contiene un puntero a CPlayerInfo[0]; usar la VA directa daba 350 y las escrituras no persistían. Ahora `player.money = 5000` y `+= 250` funcionan; log con el valor real. |
+| 2026-11-29 | Fix dinero 2: se abandonan los campos directos (valores aleatorios) y se usan opcodes canónicos ADD_SCORE 0109 / IS_SCORE_GREATER 010A / STORE_SCORE 010B, de un parámetro, con HUD sincronizado. |
 
