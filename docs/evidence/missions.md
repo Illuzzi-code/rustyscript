@@ -157,3 +157,16 @@ los `CollectParameters(N)` en el binario (como se hizo con `015F`, `0116`,
   explícitamente o al descargar el script.
 - Los timers del HUD son globales al jugador; dos scripts que usen el mismo
   timer se pisan. Documentar un slot por script.
+
+## 6. Resultado de la Fase 8 (2026-11-30)
+
+Validado en juego con `PRUEBA-MISION.rscript`:
+- `marker_add` devuelve `Handle(65536)`, `sphere_add` devuelve `Handle(65537)`…
+  (generación `1 << 16 | slot`), confirmando que la generación de la Fase 7 funciona.
+- `marker_clear_all()` se ejecuta sin crash.
+- `player_in_area` / `player_near` responden sin errores.
+
+**HUD de misión no expuesto**: los handlers de `DISPLAY_ONSCREEN_TIMER 014E` y
+`DISPLAY_ONSCREEN_COUNTER 0150` resolvían a direcciones inválidas con la jump table
+conocida (`0x466E13` es en realidad el handler de `ADD_AMMO_TO_PLAYER`). No se
+publican nativas hasta verificar sus parámetros, igual que con `01B8`/`02D7`.

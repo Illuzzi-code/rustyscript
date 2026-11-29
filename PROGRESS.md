@@ -72,7 +72,7 @@ evento de entrada.
 | 4 | Config `.toml`, CLI, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` en runtime, 20 tests; CLI pendiente |
 | 5 | Cinemáticas (cámara / fade / cutscenes) | ✅ **Básica validada**: NUM5..NUM0 confirmados; comandos avanzados de cutscene pendientes |
 | 7 | Handles con generación | 🟡 `Value::Handle` + tabla con generación implementados y testados |
-| 8 | Misiones (marcadores/esferas/zonas/HUD) | 🟡 **Primitivas implementadas** (6 nativas); HUD y eventos de misión pendientes |
+| 8 | Misiones (marcadores/esferas/zonas) | ✅ **Cerrada**: 6 nativas validadas en juego; HUD no expuesto (handlers 014E/0150 inseguros) |
 | 6 | Player avanzado (estado, control, wanted completo, dinero, armas) | ✅ **Cerrada**: 25 nativas validadas en juego (grupos 1-5) |
 
 ---
@@ -306,5 +306,6 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | **Fase 6 cerrada ✅**: armas validadas (G/H/J vía CHAR). 51 entradas tested. Inicia Fase 7: handles con generación en la gramática. |
 | 2026-11-30 | **Investigación de misiones completada**: `evidence/missions.md` documenta C3dMarkers (tUser3dMarker 0x1C, 5 slots, User3dMarkerSet @0x720FD0, Delete @0x721090, globals @0xC80258/@0xC7DD58) y opcodes 03A1/03BC/03BD, 0A40-0A42, 00A3/00A4/00FE, 014E/0150/03C3/03C4. Plan Fase 8/9. |
 | 2026-11-30 | **Fase 8 iniciada**: 6 nativas (sphere_add con 4 floats verificados en handler 0x47C598; marker_add/remove/clear_all vía C3dMarkers VAs; player_in_area/near con cálculo directo). Script PRUEBA-MISION.rscript, 26 tests. |
+| 2026-11-30 | **Fase 8 cerrada ✅**: M/N/B/G validados en juego; handles con generación visibles (65536, 65537…). HUD de misión no se expone: handlers 014E/0150 dieron targets inválidos. Siguiente: Fase 9 (eventos de misión). |
 | 2026-11-29 | **Fase 7 iniciada**: `Value::Handle(u32)` con generación; create_actor/spawn_vehicle devuelven handle tipado; delete/give validan índice+generación; 2 tests nuevos. |
 

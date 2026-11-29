@@ -83,7 +83,7 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 
 ---
 
-## Estado del proyecto: **Fase 6 cerrada · Fase 7 (handles) · Fase 8 (misiones) en investigación**
+## Estado del proyecto: **Fase 8 (misiones básicas) cerrada · Fase 9 pendiente**
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -148,7 +148,7 @@ al objetivo). Resultados del primer arranque con `scripts/PRUEBA-RustyScript.rsc
 | Fase 6 grupos 1-2 | ✅ **Validados**: `player_alive` corregido (flag de misión → `CPed::IsAlive`); el grupo 2 usa campos directos verificados porque los opcodes 0183/035E/055E/055F/0945 tenían empaquetado inconsistente (055F crasheaba) |
 
 **Resultado: Fases 0-5 (básicas) cerradas y validadas en juego; Fase 4 en pulido.**
-`docs/natives.toml` marca 51 entradas como `tested = true` y 84 como activas. El detalle de
+`docs/natives.toml` marca 57 entradas como `tested = true` y 84 como activas. El detalle de
 la corrección de VAs, del puente, de la posición y de las cinemáticas está en
 `docs/evidence/scm_bridge.md`, `docs/evidence/ped_position.md`, `docs/evidence/cinematics.md`,
 `docs/evidence/player.md`, `docs/evidence/missions.md` y `PROGRESS.md`.
@@ -231,7 +231,7 @@ on key F2 {
 |---|---|
 | Jugador | `player.health` (r/w), `player.max_health` (r), `player.max_armor` (r/w), `player.armor` (r/w), `player.x/y/z` (r), `player.wanted_level` (r/w), `player.max_wanted` (r/w) |
 | Jugador — estado/control (Fase 6) | `player_char()`, `player_playing()`, `player_alive()`, `player_dead()`, `player_control(on)`, `player_invincible(on)` |
-| Misiones (Fase 8) | `sphere_add(x,y,z,r)`, `marker_add(x,y,z,colour)`, `marker_remove(h)`, `marker_clear_all()`, `player_in_area(...)`, `player_near(...)` |
+| Misiones (Fase 8) | ✅ `sphere_add(x,y,z,r)`, `marker_add(x,y,z,colour)`, `marker_remove(h)`, `marker_clear_all()`, `player_in_area(...)`, `player_near(...)` |
 | Armas del jugador (Fase 6) | ✅ `player_give_weapon(weapon, ammo)`, `player_ammo(n)`, `player_ammo_add(n)` (vía CHAR, validadas) |
 | Dinero (Fase 6) | `player.money` (r/w), `player_money_add(v)`, `player_money_above(v)` (campo `CPlayerInfo+0xB8`) |
 | Wanted completo (Fase 6) | `wanted_no_drop(n)`, `is_wanted(n)`, `store_wanted()`, `wanted_multiplier(v)`, `wanted_flashing()` |

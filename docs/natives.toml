@@ -1266,8 +1266,7 @@ active = true
 evidence = "docs/evidence/missions.md"
 sdk_command = "0x103BC"
 note = "Handler 0x47C598 consume 4 parametros (x,y,z,radius); devuelve handle con generacion."
-tested = false
-
+tested      = true
 [[native]]
 name = "marker_add"
 address = "0x720FD0"
@@ -1278,8 +1277,7 @@ active = true
 evidence = "docs/evidence/missions.md"
 sdk_ref = "C3dMarkers::User3dMarkerSet"
 note = "5 slots de 0x1C; handle con generacion para no reapuntar tras borrar."
-tested = false
-
+tested      = true
 [[native]]
 name = "marker_remove"
 address = "0x721090"
@@ -1289,8 +1287,7 @@ confidence = "high"
 active = true
 evidence = "docs/evidence/missions.md"
 sdk_ref = "C3dMarkers::User3dMarkerDelete"
-tested = false
-
+tested      = true
 [[native]]
 name = "marker_clear_all"
 address = "0x7210B0"
@@ -1300,8 +1297,7 @@ confidence = "high"
 active = true
 evidence = "docs/evidence/missions.md"
 sdk_ref = "C3dMarkers::User3dMarkerDeleteAll"
-tested = false
-
+tested      = true
 [[native]]
 name = "player_in_area"
 address = "direct_read"
@@ -1311,8 +1307,7 @@ confidence = "high"
 active = true
 evidence = "docs/evidence/missions.md"
 note = "Comparacion directa de player.x/y/z (equivalente a IS_CHAR_IN_AREA_3D 00A4)."
-tested = false
-
+tested      = true
 [[native]]
 name = "player_near"
 address = "direct_read"
@@ -1322,4 +1317,4 @@ confidence = "high"
 active = true
 evidence = "docs/evidence/missions.md"
 note = "Distancia euclidea desde player.x/y/z (equivalente a LOCATE_CHAR_ANY_MEANS_3D 00FE)."
-tested = false
+tested      = true
