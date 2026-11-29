@@ -88,8 +88,8 @@ pub fn call_native(func: &NativeFunc, args: &[Value]) -> Result<Value, VmError> 
         NativeFunc::PlayerMoneyAdd       => native_money_add(args),
         NativeFunc::PlayerMoneyAbove     => native_money_above(args),
         NativeFunc::PlayerGiveWeapon     => native_player_give_weapon(args),
-        NativeFunc::PlayerAmmo           => native_player_ammo(opcodes::SET_PLAYER_AMMO, "SET_PLAYER_AMMO", args),
-        NativeFunc::PlayerAmmoAdd        => native_player_ammo(opcodes::ADD_AMMO_TO_PLAYER, "ADD_AMMO_TO_PLAYER", args),
+        NativeFunc::PlayerAmmo           => native_player_ammo(opcodes::SET_CHAR_AMMO, "SET_CHAR_AMMO", args),
+        NativeFunc::PlayerAmmoAdd        => native_player_ammo(opcodes::ADD_AMMO_TO_CHAR, "ADD_AMMO_TO_CHAR", args),
         // Wait is handled directly by the VM's Opcode::Wait, never reaches here.
         NativeFunc::Wait => Err(VmError {
             msg: String::from("wait() must be compiled to Opcode::Wait"),
@@ -1136,27 +1136,39 @@ fn native_wanted_flashing() -> Result<Value, VmError> {
 // FASE 6 GRUPO 5 — ARMAS DEL JUGADOR
 // ════════════════════════════════════════════════════════════════════════════
 
-/// GIVE_WEAPON_TO_PLAYER 0x01B1 — handler 0x466FE8: CollectParameters(1)
-/// (jugador) + CollectParameters(1) (arma) + rama con munición.
+/// Armas del jugador: reutilizamos los opcodes de CHAR, ya validados en juego
+/// con `give_weapon(handle, weapon, ammo)`, en vez de los opcodes de PLAYER
+/// (01B1/017A/0113), cuyos handlers no responden al CRunningScript falso.
+/// `GET_PLAYER_CHAR` devuelve el handle SCM del CPed del jugador.
+fn player_char_handle() -> Result<i32, VmError> {
+    let mut h = -1i32;
+    ScmCall::new(opcodes::GET_PLAYER_CHAR)
+        .arg_i32(0)
+        .out_i32(&mut h)
+        .call()
+        .map_err(scm_err)?;
+    if h == -1 { return Err(VmError { msg: String::from("player_char no disponible"), line: 0 }); }
+    Ok(h)
+}
+
 fn native_player_give_weapon(args: &[Value]) -> Result<Value, VmError> {
     let weapon = arg_i32(args, 0)?;
     let ammo = arg_i32(args, 1)?;
-    ScmCall::new(opcodes::GIVE_WEAPON_TO_PLAYER)
-        .arg_i32(0)
-        .arg_i32(weapon)
-        .arg_i32(ammo)
-        .call()
-        .map_err(scm_err)?;
-    crate::log!("SCM GIVE_WEAPON_TO_PLAYER(0, {}, {})", weapon, ammo);
+    let h = player_char_handle()?;
+    ScmCall::new(opcodes::GIVE_WEAPON_TO_CHAR)
+        .arg_i32(h).arg_i32(weapon).arg_i32(ammo)
+        .call().map_err(scm_err)?;
+    crate::log!("SCM GIVE_WEAPON_TO_CHAR(jugador {}, {}, {})", h, weapon, ammo);
     Ok(Value::Nil)
 }
 
-/// SET_PLAYER_AMMO 0x017A / ADD_AMMO_TO_PLAYER 0x0113 — handlers
-/// 0x4670B5 y 0x466E13: CollectParameters(1) + CollectParameters(1).
 fn native_player_ammo(id: u32, name: &str, args: &[Value]) -> Result<Value, VmError> {
     let n = arg_i32(args, 0)?.max(0);
-    ScmCall::new(id).arg_i32(0).arg_i32(n).call().map_err(scm_err)?;
-    crate::log!("SCM {}(0, {})", name, n);
+    let h = player_char_handle()?;
+    // SET_CHAR_AMMO 017B / ADD_AMMO_TO_CHAR 0114 — mismo empaquetado que
+    // GIVE_WEAPON_TO_CHAR: handle, weapon, cantidad.
+    ScmCall::new(id).arg_i32(h).arg_i32(22).arg_i32(n).call().map_err(scm_err)?;
+    crate::log!("SCM {}(jugador {}, pistol, {})", name, h, n);
     Ok(Value::Nil)
 }
 

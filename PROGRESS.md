@@ -300,4 +300,5 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | Fix dinero 4: `NativeField::Money` en `vm.rs::store_field` era todavía el stub que ignoraba escrituras; por eso M/B no emitían nada. Ahora usa `money_set()` (ADD_SCORE con delta). |
 | 2026-11-29 | Fix dinero 5: `STORE_SCORE` también consume 2 parámetros (destino + jugador); sin el índice devolvía 0 y B no ponía el dinero a 0. Dinero validado M/N/B. |
 | 2026-11-29 | **Fase 6 grupo 5 parcial**: give_weapon/ammo/ammo_add vía SCM con parámetros verificados en handlers (3/2/2). 01B8 y 02D7 quedan pendientes por jump table insegura. Catálogo 97 entradas. |
+| 2026-11-29 | Fix armas: los opcodes de PLAYER no responden; se usa GET_PLAYER_CHAR + GIVE_WEAPON_TO_CHAR / SET_CHAR_AMMO / ADD_AMMO_TO_CHAR, ya validados con actores. |
 
