@@ -190,9 +190,12 @@ Orden de menor a mayor riesgo, reutilizando `ScmCall`:
    `CWanted+0x2C`, `wanted_multiplier()` escribe `CWanted+0x14` (ambos offsets
    confirmados en `CWanted.h`), y `wanted_flashing()` usa el opcode SCM `0x057B`
    (sin parámetros).
-4. ✅ **Grupo 4 implementado con opcodes canónicos**: `ADD_SCORE 0x0109`,
-   `IS_SCORE_GREATER 0x010A` y `STORE_SCORE 0x010B`, todos de **un solo parámetro**
-   (o una variable de salida en `STORE_SCORE`). Es la vía que usa CLEO y la que
+4. ✅ **Grupo 4 con opcodes canónicos**: `ADD_SCORE 0x0109`,
+   `IS_SCORE_GREATER 0x010A` y `STORE_SCORE 0x010B`. Investigación en el binario:
+   handler `0x4672F1` de `IS_SCORE_GREATER` hace `CollectParameters(2)` (índice de
+   jugador + umbral) y el de `ADD_SCORE` (`0x467C83`) hace dos `CollectParameters(1)`
+   (destino + valor). Enviar solo 1 parámetro hacía que el juego leyera basura y no
+   cambiara nada. Es la vía que usa CLEO y la que
    mantiene el HUD sincronizado. Los intentos de escribir `CPlayerInfo+0xB8/+0xBC`
    daban valores aleatorios (506, 9999999, 393849) porque el juego sincroniza el
    dinero desde otro sitio; **se abandonó el acceso directo para dinero**.

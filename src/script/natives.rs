@@ -1132,7 +1132,14 @@ fn native_wanted_flashing() -> Result<Value, VmError> {
 /// ADD_SCORE 0109, IS_SCORE_GREATER 010A, STORE_SCORE 010B. Así el HUD se
 /// actualiza igual que en CLEO y no escribimos memoria a ciegas.
 pub fn money_add(v: i32) -> Result<Value, VmError> {
-    ScmCall::new(opcodes::ADD_SCORE).arg_i32(v).call().map_err(scm_err)?;
+    // Handler 0x467C83: CollectParameters(1) para el DESTINO (variable local)
+    // y CollectParameters(1) para el valor -> 2 parámetros en el bytecode.
+    let mut ignored = 0i32;
+    ScmCall::new(opcodes::ADD_SCORE)
+        .out_i32(&mut ignored)
+        .arg_i32(v)
+        .call()
+        .map_err(scm_err)?;
     crate::log!("SCM ADD_SCORE({})", v);
     Ok(Value::Nil)
 }
@@ -1143,7 +1150,12 @@ fn native_money_add(args: &[Value]) -> Result<Value, VmError> {
 
 fn native_money_above(args: &[Value]) -> Result<Value, VmError> {
     let v = arg_i32(args, 0)?;
-    let r = ScmCall::new(opcodes::IS_SCORE_GREATER).arg_i32(v).call().map_err(scm_err)?;
+    // Handler 0x4672F1: CollectParameters(2) -> índice de jugador (0) + umbral.
+    let r = ScmCall::new(opcodes::IS_SCORE_GREATER)
+        .arg_i32(0)
+        .arg_i32(v)
+        .call()
+        .map_err(scm_err)?;
     crate::log!("SCM IS_SCORE_GREATER({}) -> {}", v, r);
     Ok(Value::Bool(r))
 }
@@ -1158,6 +1170,7 @@ pub fn money_set(v: i32) -> Result<(), VmError> {
 /// Lectura del dinero real con STORE_SCORE (variable local de salida).
 pub fn money_get_value() -> Result<i32, VmError> {
     let mut out = 0i32;
+    // STORE_SCORE también usa un destino como primer parámetro.
     ScmCall::new(opcodes::STORE_SCORE).out_i32(&mut out).call().map_err(scm_err)?;
     Ok(out)
 }
