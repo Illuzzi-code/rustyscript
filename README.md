@@ -83,7 +83,7 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 
 ---
 
-## Estado del proyecto: **Fase 5 (cinemáticas básicas) validada · investigación de Player en curso**
+## Estado del proyecto: **Fase 5 validada · Fase 6 (Player avanzado) en investigación**
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -149,8 +149,8 @@ al objetivo). Resultados del primer arranque con `scripts/PRUEBA-RustyScript.rsc
 **Resultado: Fases 0-5 (básicas) cerradas y validadas en juego; Fase 4 en pulido.**
 `docs/natives.toml` marca 34 entradas como `tested = true` y 55 como activas. El detalle de
 la corrección de VAs, del puente, de la posición y de las cinemáticas está en
-`docs/evidence/scm_bridge.md`, `docs/evidence/ped_position.md`, `docs/evidence/cinematics.md`
-y `PROGRESS.md`.
+`docs/evidence/scm_bridge.md`, `docs/evidence/ped_position.md`, `docs/evidence/cinematics.md`,
+`docs/evidence/player.md` y `PROGRESS.md`.
 
 ---
 

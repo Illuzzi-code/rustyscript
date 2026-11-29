@@ -71,6 +71,7 @@ evento de entrada.
 | 3.6 | Puente a comandos SCM (estilo `Command<Commands::X>()`) | ✅ **Cerrada**: create/spawn/give/delete validados en juego, 13 tests |
 | 4 | Config `.toml`, CLI, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` en runtime, 20 tests; CLI pendiente |
 | 5 | Cinemáticas (cámara / fade / cutscenes) | ✅ **Básica validada**: NUM5..NUM0 confirmados; comandos avanzados de cutscene pendientes |
+| 6 | Player avanzado (estado, control, wanted completo, dinero, armas) | 🟡 **Investigación completada** en `evidence/player.md`; implementación pendiente |
 
 ---
 
@@ -132,6 +133,15 @@ evento de entrada.
   catálogo validado con `tomllib` (58 entradas).
 
 ---
+
+## 4b. Investigación de Player (2026-11-29)
+
+`docs/evidence/player.md` cataloga **262 comandos SCM con `PLAYER`** y 51 comandos de
+`WANTED/HEALTH/ARMOUR/SCORE/MONEY/INVINCIBLE`, además de los offsets de `CPlayerInfo`,
+`CPed`, `CPlayerData` y `CWanted` confirmados en plugin-sdk. RustyScript cubre hoy ~10.
+La propuesta prioriza identidad/control → salud/armadura por opcode → wanted completo →
+dinero (tras validar `STORE_SCORE 0x010B`) → armas → zonas, siempre con verificación
+del número de parámetros del handler antes de activar cada nativa.
 
 ## 5. Lo que falta, por prioridad
 
@@ -274,4 +284,5 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | Investigación 015F+0160 en el binario: 015F = SetCamPositionForFixedMode(pos, upOffset=0,0,0) + TakeControl(switch=2, who=1); 0160 = TakeControl(punto, switch, who=1). RustyScript envía up-offset en 0 y aplica ambos cada frame; 20 tests. |
 | 2026-11-29 | Fix final cámara: `camera_fixed` activa también `point: true`; `tick_camera` aplica 015F **y** 0160 cada frame. Antes solo se aplicaba 015F y el jugador recuperaba el control. |
 | 2026-11-29 | **Fase 5 básica ✅**: usuario confirma NUM5..NUM0; `camera_fixed` activa `point:true` para aplicar 015F+0160 juntos. 34 entradas `tested`, 20 tests. Catálogo/documentación actualizados. |
+| 2026-11-29 | **Investigación de Player completada**: `evidence/player.md` (262 comandos PLAYER, offsets y plan por fases). Sin nativas nuevas todavía. |
 
