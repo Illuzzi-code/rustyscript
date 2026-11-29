@@ -257,3 +257,11 @@ pero `if objetivo >= 0` comparaba contra `Value::Int` y la VM devolvía
 `error[E10]: type error: comparison of incompatible types`. Corregido: `values_eq`
 y `values_lt` comparan handles con enteros usando el valor empaquetado
 `(generación << 16) | slot` (y `0` = inválido). También se comparan Handle↔Handle.
+
+## 9. Validación final del ejemplo 00FE (2026-12-01)
+
+`PRUEBA-00FE.rscript` validado en juego: NUM1 crea la esfera, NUM2 comprueba
+`player_near` (equivalente a `LOCATE_CHAR_ANY_MEANS_3D 00FE`) y llama a
+`sphere_remove`; el log confirma `SCM REMOVE_SPHERE(...)` y la esfera desaparece.
+Tras borrar, el siguiente `sphere_add` obtiene una generación nueva (`Handle(131072)`),
+lo que confirma que el handle con generación evita reutilizaciones peligrosas.

@@ -231,7 +231,7 @@ on key F2 {
 |---|---|
 | Jugador | `player.health` (r/w), `player.max_health` (r), `player.max_armor` (r/w), `player.armor` (r/w), `player.x/y/z` (r), `player.wanted_level` (r/w), `player.max_wanted` (r/w) |
 | Jugador — estado/control (Fase 6) | `player_char()`, `player_playing()`, `player_alive()`, `player_dead()`, `player_control(on)`, `player_invincible(on)` |
-| Misiones (Fase 8) | ✅ `sphere_add(x,y,z,r)`, `sphere_remove(h)`, `marker_add(x,y,z,colour)`, `marker_remove(h)`, `marker_clear_all()`, `player_in_area(...)`, `player_near(...)` |
+| Misiones (Fase 8) | ✅ `sphere_add(x,y,z,r)`, `sphere_remove(h)` (validado con 00FE), `marker_add(x,y,z,colour)`, `marker_remove(h)`, `marker_clear_all()`, `player_in_area(...)`, `player_near(...)` |
 | Armas del jugador (Fase 6) | ✅ `player_give_weapon(weapon, ammo)`, `player_ammo(n)`, `player_ammo_add(n)` (vía CHAR, validadas) |
 | Dinero (Fase 6) | `player.money` (r/w), `player_money_add(v)`, `player_money_above(v)` (campo `CPlayerInfo+0xB8`) |
 | Wanted completo (Fase 6) | `wanted_no_drop(n)`, `is_wanted(n)`, `store_wanted()`, `wanted_multiplier(v)`, `wanted_flashing()` |

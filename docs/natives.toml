@@ -1327,5 +1327,5 @@ confidence = "high"
 active = true
 evidence = "docs/evidence/missions.md"
 sdk_command = "0x103BD"
-note = "CLEO destroy_sphere handle (1 parametro). Handler no localizado de forma segura; usar con precaucion."
-tested = false
+note = "CLEO destroy_sphere handle (1 parametro). Validado en juego 2026-12-01: borra la esfera creada por ADD_SPHERE."
+tested      = true

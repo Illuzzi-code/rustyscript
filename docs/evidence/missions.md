@@ -183,3 +183,10 @@ Ejemplo desplegado: `scripts/PRUEBA-00FE.rscript`. Crea una esfera con
 `sphere_add(x,y,z,r)` y guarda sus coordenadas; con `player_near(x,y,z,r)`
 (equivalente a `LOCATE_CHAR_ANY_MEANS_3D 00FE`) comprueba si el jugador está a
 3 m del punto; si está cerca, llama a `sphere_remove(handle)` y limpia la variable.
+
+### Resultado validado (2026-12-01)
+
+Ejemplo `PRUEBA-00FE.rscript` **funcionando en juego**: creación de esfera con
+`sphere_add`, comprobación de proximidad con `player_near` (00FE) y borrado con
+`sphere_remove` (03BD). Los handles con generación se incrementan correctamente
+tras cada borrado. `sphere_remove` queda marcado como `tested = true`.
