@@ -182,17 +182,23 @@ pub unsafe fn restore_armor() {
     set_armor(100.0);
 }
 
-/// Lee el dinero del jugador.
-/// Confianza MEDIA — pendiente prueba en juego.
+/// Lee el dinero del jugador — CPlayerInfo+0xB8 (i32), base 0xB7CD98.
+#[inline]
 pub unsafe fn get_money() -> i32 {
-    let players_ptr = CWORLD_PLAYERS as *const u8;
-    // CPlayerInfo struct comienza directamente en CWORLD_PLAYERS
-    // (el array tiene CPlayerInfo inline, no punteros a structs separadas).
-    // Offset 0xB8 = m_nMoney (i32).
-    // ADVERTENCIA: usar solo tras prueba en juego confirmada.
-    let money_ptr = players_ptr.add(PLAYERINFO_OFFSET_MONEY) as *const i32;
-    money_ptr.read()
+    (player_info_base().add(PLAYERINFO_OFFSET_MONEY) as *const i32).read()
 }
+
+/// Fija dinero real y mostrado (+0xB8 y +0xBC) para que el HUD se actualice.
+#[inline]
+pub unsafe fn set_money(v: i32) {
+    let v = v.max(0).min(9_999_999);
+    (player_info_base().add(PLAYERINFO_OFFSET_MONEY) as *mut i32).write(v);
+    (player_info_base().add(0xBC) as *mut i32).write(v);
+}
+
+/// Suma dinero al jugador.
+#[inline]
+pub unsafe fn add_money(v: i32) { set_money(get_money() + v); }
 
 /// Actualización por frame: detectar jugador disponible y manejar teclas de prueba.
 pub unsafe fn update() {

@@ -85,6 +85,8 @@ pub fn call_native(func: &NativeFunc, args: &[Value]) -> Result<Value, VmError> 
         NativeFunc::StoreWanted          => native_store_wanted(),
         NativeFunc::WantedMultiplier     => native_wanted_multiplier(args),
         NativeFunc::WantedFlashing       => native_wanted_flashing(),
+        NativeFunc::PlayerMoneyAdd       => native_money_add(args),
+        NativeFunc::PlayerMoneyAbove     => native_money_above(args),
         // Wait is handled directly by the VM's Opcode::Wait, never reaches here.
         NativeFunc::Wait => Err(VmError {
             msg: String::from("wait() must be compiled to Opcode::Wait"),
@@ -1123,6 +1125,23 @@ fn native_wanted_flashing() -> Result<Value, VmError> {
     let cond = ScmCall::new(opcodes::WANTED_STARS_ARE_FLASHING).call().map_err(scm_err)?;
     crate::log!("SCM WANTED_STARS_ARE_FLASHING -> {}", cond);
     Ok(Value::Bool(cond))
+}
+
+
+/// Dinero del jugador — campos verificados de CPlayerInfo (+0xB8 y +0xBC).
+fn native_money_add(args: &[Value]) -> Result<Value, VmError> {
+    let v = arg_i32(args, 0)?;
+    unsafe { crate::player::add_money(v); }
+    crate::log!("player.money += {} -> {}", v, unsafe { crate::player::get_money() });
+    Ok(Value::Nil)
+}
+
+fn native_money_above(args: &[Value]) -> Result<Value, VmError> {
+    let v = arg_i32(args, 0)?;
+    let money = unsafe { crate::player::get_money() };
+    let r = money > v;
+    crate::log!("player.money {} > {} -> {}", money, v, r);
+    Ok(Value::Bool(r))
 }
 
 #[cfg(test)]

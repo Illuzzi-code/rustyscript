@@ -190,8 +190,10 @@ Orden de menor a mayor riesgo, reutilizando `ScmCall`:
    `CWanted+0x2C`, `wanted_multiplier()` escribe `CWanted+0x14` (ambos offsets
    confirmados en `CWanted.h`), y `wanted_flashing()` usa el opcode SCM `0x057B`
    (sin parámetros).
-4. **Dinero**: validar `STORE_SCORE 0x010B` en partida; solo entonces activar
-   `player.money` y `player_money_add`.
+4. ✅ **Grupo 4 implementado**: `player.money` (r/w), `player_money_add(n)` y
+   `player_money_above(n)` usan `CPlayerInfo+0xB8` (i32) y `+0xBC` (display), con
+   base `CWorld::Players 0xB7CD98`. Los opcodes `ADD_SCORE 0109`, `IS_SCORE_GREATER 010A`
+   y `STORE_SCORE 010B` quedan catalogados pero sin invocar.
 5. **Armas del jugador** y **zonas/estado**.
 6. **Tipo `handle` con generación** en la gramática para que `player_char()` y
    `create_actor()` no sean simples `int`.

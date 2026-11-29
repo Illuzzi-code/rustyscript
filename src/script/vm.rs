@@ -491,6 +491,10 @@ fn is_truthy(v: &Value) -> bool {
     }
 }
 
+fn arg_i32_vm(v: &Value) -> i32 {
+    match v { Value::Int(i) => *i, Value::Float(f) => *f as i32, _ => 0 }
+}
+
 // ── Native field read/write ──────────────────────────────────────────────────
 // These call into player.rs / game.rs, all of which are unsafe by nature.
 
@@ -509,10 +513,7 @@ fn load_field(f: &NativeField) -> Result<Value, VmError> {
             NativeField::X => Ok(Value::Float(crate::player::get_position().0)),
             NativeField::Y => Ok(Value::Float(crate::player::get_position().1)),
             NativeField::Z => Ok(Value::Float(crate::player::get_position().2)),
-            NativeField::Money => {
-                // MEDIA confidence — returns 0 until verified in-game
-                Ok(Value::Int(0))
-            }
+            NativeField::Money => Ok(Value::Int(unsafe { crate::player::get_money() })),
             NativeField::WantedLevel => {
                 // Lee m_nWantedLevel (+0x2C) desde la cadena Players[0]->m_pPed->m_pPlayerData->m_pWanted.
                 // Safety: get_ped() valida el puntero; los offsets están verificados en docs/evidence/wanted.md.

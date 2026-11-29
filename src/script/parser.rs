@@ -164,6 +164,8 @@ pub enum NativeFunc {
     StoreWanted,         // () -> int            — STORE_WANTED_LEVEL 01C0
     WantedMultiplier,    // (v: float)           — SET_WANTED_MULTIPLIER 03C7
     WantedFlashing,      // () -> bool           — WANTED_STARS_ARE_FLASHING 057B
+    PlayerMoneyAdd,      // (v: int)
+    PlayerMoneyAbove,    // (v: int) -> bool
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -828,6 +830,8 @@ fn ident_to_native_func(s: &str) -> Option<NativeFunc> {
         "store_wanted"          => Some(NativeFunc::StoreWanted),
         "wanted_multiplier"     => Some(NativeFunc::WantedMultiplier),
         "wanted_flashing"       => Some(NativeFunc::WantedFlashing),
+        "player_money_add"      => Some(NativeFunc::PlayerMoneyAdd),
+        "player_money_above"    => Some(NativeFunc::PlayerMoneyAbove),
         _                => None,
     }
 }

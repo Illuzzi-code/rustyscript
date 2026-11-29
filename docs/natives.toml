@@ -6,9 +6,9 @@
 # Referencia de ingeniería inversa: BASE-PARA-PROGRAMAR/ (plugin-sdk, NO versionado)
 #
 # Estado: 86 entradas en total
-#         67 activas (58 funciones + 9 campos de player; incluye 33 del puente SCM)
-#         20 desactivadas: player.money (confianza MEDIA) + 19 planificadas/documentadas
-#         40 confirmadas en juego (tested = true), incluidos grupo 2 y cinemáticas básicas
+#         70 activas (61 funciones + 9 campos de player; incluye 33 del puente SCM)
+#         20 desactivadas: 19 planificadas/documentadas (player.money ya está activo)
+#         46 confirmadas en juego (tested = true), incluidos grupos 2-3 y cinemáticas básicas
 #
 # Campos:
 #   name         = nombre expuesto en el lenguaje .rscript
@@ -149,14 +149,13 @@ offset_chain= ["0xB7CD98", "+0x00", "+0xB8"]
 type        = "i32"
 convention  = "direct_write"
 confidence  = "medium"
-active      = false
+active      = true
 evidence    = "docs/evidence/player_money.md"
 sdk_ref     = "plugin_sa/game_sa/CPlayerInfo.h (m_nMoney)"
 note        = "Declarado pero devuelve 0 / ignora escrituras hasta confirmar en juego (E01 en carga)."
-tested      = false
+tested      = true
 
 # ── Pantalla ───────────────────────────────────────────────────────────────
-
 [[native]]
 name        = "show_help"
 address     = "0x00588BE0"
@@ -1147,8 +1146,7 @@ evidence = "docs/evidence/player.md"
 sdk_ref = "CWanted::SetWantedLevelNoDrop"
 sdk_command = "0x1010E"
 note = "Solo sube; CWanted::SetWantedLevelNoDrop (RET 4, callee limpia)."
-tested = false
-
+tested      = true
 [[native]]
 name = "is_wanted"
 address = "direct_read"
@@ -1159,8 +1157,7 @@ confidence = "high"
 active = true
 evidence = "docs/evidence/player.md"
 sdk_command = "0x1010F"
-tested = false
-
+tested      = true
 [[native]]
 name = "store_wanted"
 address = "direct_read"
@@ -1171,8 +1168,7 @@ confidence = "high"
 active = true
 evidence = "docs/evidence/player.md"
 sdk_command = "0x101C0"
-tested = false
-
+tested      = true
 [[native]]
 name = "wanted_multiplier"
 address = "direct_write"
@@ -1184,8 +1180,7 @@ active = true
 evidence = "docs/evidence/player.md"
 sdk_ref = "CWanted::m_fMultiplier (VALIDATE_OFFSET 0x14)"
 sdk_command = "0x103C7"
-tested = false
-
+tested      = true
 [[native]]
 name = "wanted_flashing"
 address = "scm:0x057B"
@@ -1196,4 +1191,29 @@ active = true
 evidence = "docs/evidence/player.md"
 sdk_ref = "Commands::WANTED_STARS_ARE_FLASHING"
 sdk_command = "0x1057B"
+tested      = true
+# ── Fase 6 grupo 4 — dinero (campos directos, opcodes catalogados) ────────
+
+[[native]]
+name = "player_money_add"
+address = "direct_write"
+offset_chain = ["0xB7CD98", "+0xB8"]
+convention = "direct_write"
+signature = "fn(v: int)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_command = "0x10109 (ADD_SCORE)"
+tested = false
+
+[[native]]
+name = "player_money_above"
+address = "direct_read"
+offset_chain = ["0xB7CD98", "+0xB8"]
+convention = "direct_read"
+signature = "fn(v: int) -> bool"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_command = "0x1010A (IS_SCORE_GREATER)"
 tested = false

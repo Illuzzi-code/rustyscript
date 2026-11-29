@@ -16,7 +16,7 @@
 | Métrica | Valor |
 |---|---|
 | Compilación release `i686-pc-windows-msvc` | ✅ OK — `rustymod.dll`, 138.240 bytes |
-| Tests automatizados (`cargo test --target i686-pc-windows-msvc`) | ✅ **23 tests, 0 fallos** (SCM, layout, lexer/parser/compiler, config y cadenas) |
+| Tests automatizados (`cargo test --target i686-pc-windows-msvc`) | ✅ **24 tests, 0 fallos** (SCM, layout, lexer/parser/compiler, config y cadenas) |
 | Nativas activas | **47 funciones + 8 campos de `player`** (55 entradas en `natives.toml`) |
 | Entradas planificadas / desactivadas | 20 (19 documentadas + `player.money`) |
 | Opcodes GTA SA en plugin-sdk (referencia) | **1.475** (`ScriptCommandNames.h`) |
@@ -25,7 +25,7 @@
 | Eventos del juego con hook | 1 (`on frame`) vs ~30 en `plugin-sdk Events.h` |
 | Versiones de juego soportadas | 1 (GTA SA 1.0 US, VAs fijas) |
 | Validación en juego | ✅ Fases 0-5 básicas (posiciones, entidades y cinemáticas confirmadas) |
-| Catálogo con `tested = true` | **40 de 92 entradas** |
+| Catálogo con `tested = true` | **46 de 94 entradas** |
 | Configuración en runtime | ✅ `RustyScript.toml` (budget, trazas, `scm_probe`, 3 teclas) |
 | Avance global estimado vs CLEO/Sanny Builder completo | **≈36 % completado · ≈64 % restante** |
 | Avance estimado vs "lenguaje útil para mods comunes" | **≈78 % completado · ≈22 % restante** |
@@ -71,7 +71,7 @@ evento de entrada.
 | 3.6 | Puente a comandos SCM (estilo `Command<Commands::X>()`) | ✅ **Cerrada**: create/spawn/give/delete validados en juego, 13 tests |
 | 4 | Config `.toml`, CLI, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` en runtime, 20 tests; CLI pendiente |
 | 5 | Cinemáticas (cámara / fade / cutscenes) | ✅ **Básica validada**: NUM5..NUM0 confirmados; comandos avanzados de cutscene pendientes |
-| 6 | Player avanzado (estado, control, wanted completo, dinero, armas) | 🟡 **Grupos 1-3 implementados** (16 nativas); investigación completa en `evidence/player.md` |
+| 6 | Player avanzado (estado, control, wanted completo, dinero, armas) | 🟡 **Grupos 1-4 implementados** (19 nativas); investigación completa en `evidence/player.md` |
 
 ---
 
@@ -122,7 +122,7 @@ evento de entrada.
   17 nativas nuevas por `ScmCall`: cámara fija/apuntar/restaurar/zoom/behind player,
   fade (out/in/colour/status), widescreen, time scale y cutscenes (load/start/finished/clear/offset).
   Corregido el tipo de cadena SCM: `STATIC_SHORT_STRING=9`, `STATIC_PASCAL_STRING=14`.
-- **Tests**: 23 tests unitarios en `cargo test --target i686-pc-windows-msvc`
+- **Tests**: 24 tests unitarios en `cargo test --target i686-pc-windows-msvc`
   (IDs, empaquetado de tipos, cadenas Pascal, índices de variables locales, límites,
   comandos CREATE_CAR/GIVE_WEAPON_TO_CHAR y layout).
   El harness de tests ya no entra en conflicto con el panic handler ni el allocator del `.asi`.
@@ -293,4 +293,5 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | Fix final grupo 2: todos los opcodes del grupo 2 sustituidos por campos directos (los handlers tenían parámetros inconsistentes y 055F crasheaba). Base CPlayerInfo corregida a `CWorld::Players 0xB7CD98`. Budget de frame subido a 3000us por las 2 llamadas SCM de la cámara fija. |
 | 2026-11-29 | **Grupo 2 validado ✅**: F2 true, F3 max=100, F4 armor 0→30, F5 tope 100→110→120 sin crash. Añadido campo `player.max_armor` (r/w) para `player.armor = player.max_armor`. F5 parece bajar la barra porque el tope crece. |
 | 2026-11-29 | **Fase 6 grupo 3 implementado**: wanted_no_drop (thiscall 0x562570 verificado), is_wanted/store_wanted (CWanted+0x2C), wanted_multiplier (+0x14), wanted_flashing (SCM 057B). 23 tests, catálogo 92 entradas. |
+| 2026-11-29 | **Grupos 3-4 validados/implementados**: wanted completo OK en juego (store=3, is_wanted=true, no-drop=5, multiplier=2, clear=0). Dinero activado leyendo `CPlayerInfo+0xB8/+0xBC`; script `PRUEBA-DINERO.rscript` con teclas M/N/B. Catálogo 94 entradas. |
 
