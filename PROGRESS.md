@@ -25,7 +25,7 @@
 | Eventos del juego con hook | 1 (`on frame`) vs ~30 en `plugin-sdk Events.h` |
 | Versiones de juego soportadas | 1 (GTA SA 1.0 US, VAs fijas) |
 | Validación en juego | ✅ Fases 0-5 básicas (posiciones, entidades y cinemáticas confirmadas) |
-| Catálogo con `tested = true` | **46 de 94 entradas** |
+| Catálogo con `tested = true` | **49 de 94 entradas** |
 | Configuración en runtime | ✅ `RustyScript.toml` (budget, trazas, `scm_probe`, 3 teclas) |
 | Avance global estimado vs CLEO/Sanny Builder completo | **≈36 % completado · ≈64 % restante** |
 | Avance estimado vs "lenguaje útil para mods comunes" | **≈78 % completado · ≈22 % restante** |
@@ -298,4 +298,5 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | Fix dinero 2: se abandonan los campos directos (valores aleatorios) y se usan opcodes canónicos ADD_SCORE 0109 / IS_SCORE_GREATER 010A / STORE_SCORE 010B, de un parámetro, con HUD sincronizado. |
 | 2026-11-29 | Fix dinero 3: handlers reales localizados (IS_SCORE_GREATER @0x4672F1 consume 2 parámetros; ADD_SCORE @0x467C83 consume destino+valor). Corregido empaquetado de los 3 opcodes de dinero. |
 | 2026-11-29 | Fix dinero 4: `NativeField::Money` en `vm.rs::store_field` era todavía el stub que ignoraba escrituras; por eso M/B no emitían nada. Ahora usa `money_set()` (ADD_SCORE con delta). |
+| 2026-11-29 | Fix dinero 5: `STORE_SCORE` también consume 2 parámetros (destino + jugador); sin el índice devolvía 0 y B no ponía el dinero a 0. Dinero validado M/N/B. |
 

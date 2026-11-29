@@ -148,7 +148,7 @@ al objetivo). Resultados del primer arranque con `scripts/PRUEBA-RustyScript.rsc
 | Fase 6 grupos 1-2 | ✅ **Validados**: `player_alive` corregido (flag de misión → `CPed::IsAlive`); el grupo 2 usa campos directos verificados porque los opcodes 0183/035E/055E/055F/0945 tenían empaquetado inconsistente (055F crasheaba) |
 
 **Resultado: Fases 0-5 (básicas) cerradas y validadas en juego; Fase 4 en pulido.**
-`docs/natives.toml` marca 46 entradas como `tested = true` y 75 como activas. El detalle de
+`docs/natives.toml` marca 49 entradas como `tested = true` y 75 como activas. El detalle de
 la corrección de VAs, del puente, de la posición y de las cinemáticas está en
 `docs/evidence/scm_bridge.md`, `docs/evidence/ped_position.md`, `docs/evidence/cinematics.md`,
 `docs/evidence/player.md` y `PROGRESS.md`.

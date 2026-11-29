@@ -8,7 +8,7 @@
 # Estado: 86 entradas en total
 #         70 activas (61 funciones + 9 campos de player; incluye 33 del puente SCM)
 #         20 desactivadas: 19 planificadas/documentadas (player.money ya está activo)
-#         46 confirmadas en juego (tested = true), incluidos grupos 2-3 y cinemáticas básicas
+#         49 confirmadas en juego (tested = true), incluidos grupos 2-4 y cinemáticas básicas
 #
 # Campos:
 #   name         = nombre expuesto en el lenguaje .rscript
@@ -155,8 +155,7 @@ sdk_ref     = "plugin_sa/game_sa/CPlayerInfo.h (m_nMoney)"
 note        = "Declarado pero devuelve 0 / ignora escrituras hasta confirmar en juego (E01 en carga)."
 tested      = true
 
-# ── Pantalla ───────────────────────────────────────────────────────────────
-[[native]]
+# ── Pantalla ───────────────────────────────────────────────────────────────[[native]]
 name        = "show_help"
 address     = "0x00588BE0"
 convention  = "cdecl"
@@ -1204,8 +1203,7 @@ confidence = "high"
 active = true
 evidence = "docs/evidence/player.md"
 sdk_command = "0x10109 (ADD_SCORE)"
-tested = false
-
+tested      = true
 [[native]]
 name = "player_money_above"
 address = "direct_read"
@@ -1216,4 +1214,4 @@ confidence = "high"
 active = true
 evidence = "docs/evidence/player.md"
 sdk_command = "0x1010A (IS_SCORE_GREATER)"
-tested = false
+tested      = true

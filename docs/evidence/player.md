@@ -202,6 +202,9 @@ Orden de menor a mayor riesgo, reutilizando `ScmCall`:
    `player.money = X` se implementa como `ADD_SCORE(X - STORE_SCORE())`. El brazo
    `NativeField::Money` de `store_field` en `vm.rs` era un stub que ignoraba la
    escritura (era el origen de que M y B no hicieran nada); corregido 29-11-2026.
+   `STORE_SCORE` también consume 2 parámetros (destino + índice de jugador): sin el
+   índice devolvía 0 y B calculaba `0 - 0 = 0`. Corregido en la misma fecha.
+   Validado: M pone 5000, N suma 250 y `IS_SCORE_GREATER(1000) -> true`.
 
    Semántica de la prueba: **M** = `player.money = 5000` (asignar), **N** =
    `player_money_add(250)` (sumar) y `player_money_above(1000)` (¿money > 1000?

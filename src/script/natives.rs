@@ -1170,8 +1170,14 @@ pub fn money_set(v: i32) -> Result<(), VmError> {
 /// Lectura del dinero real con STORE_SCORE (variable local de salida).
 pub fn money_get_value() -> Result<i32, VmError> {
     let mut out = 0i32;
-    // STORE_SCORE también usa un destino como primer parámetro.
-    ScmCall::new(opcodes::STORE_SCORE).out_i32(&mut out).call().map_err(scm_err)?;
+    // STORE_SCORE usa 2 parámetros como ADD_SCORE/IS_SCORE_GREATER:
+    // destino (variable local) + índice de jugador (0). Sin el segundo,
+    // devolvía 0 y `player.money = 0` calculaba un delta de 0.
+    ScmCall::new(opcodes::STORE_SCORE)
+        .out_i32(&mut out)
+        .arg_i32(0)
+        .call()
+        .map_err(scm_err)?;
     Ok(out)
 }
 
