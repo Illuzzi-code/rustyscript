@@ -6,9 +6,9 @@
 # Referencia de ingeniería inversa: BASE-PARA-PROGRAMAR/ (plugin-sdk, NO versionado)
 #
 # Estado: 86 entradas en total
-#         66 activas (58 funciones + 8 campos de player; incluye 33 del puente SCM)
+#         67 activas (58 funciones + 9 campos de player; incluye 33 del puente SCM)
 #         20 desactivadas: player.money (confianza MEDIA) + 19 planificadas/documentadas
-#         34 confirmadas en juego (tested = true), incluidas player.x/y/z y cinemáticas básicas
+#         40 confirmadas en juego (tested = true), incluidos grupo 2 y cinemáticas básicas
 #
 # Campos:
 #   name         = nombre expuesto en el lenguaje .rscript
@@ -1076,8 +1076,7 @@ active = true
 evidence = "docs/evidence/player.md"
 sdk_ref = "Commands::IS_PLAYER_HEALTH_GREATER"
 sdk_command = "0x10183"
-tested = false
-
+tested      = true
 [[native]]
 name = "player_armor_add"
 address = "scm:0x035E"
@@ -1088,8 +1087,7 @@ active = true
 evidence = "docs/evidence/player.md"
 sdk_ref = "Commands::ADD_ARMOUR_TO_PLAYER"
 sdk_command = "0x1035E"
-tested = false
-
+tested      = true
 [[native]]
 name = "player_max_health_up"
 address = "scm:0x055E"
@@ -1100,8 +1098,7 @@ active = true
 evidence = "docs/evidence/player.md"
 sdk_ref = "Commands::INCREASE_PLAYER_MAX_HEALTH"
 sdk_command = "0x1055E"
-tested = false
-
+tested      = true
 [[native]]
 name = "player_max_armor_up"
 address = "scm:0x055F"
@@ -1112,8 +1109,7 @@ active = true
 evidence = "docs/evidence/player.md"
 sdk_ref = "Commands::INCREASE_PLAYER_MAX_ARMOUR"
 sdk_command = "0x1055F"
-tested = false
-
+tested      = true
 [[native]]
 name = "player_max_armor"
 address = "scm:0x0945"
@@ -1125,4 +1121,15 @@ evidence = "docs/evidence/player.md"
 sdk_ref = "Commands::GET_PLAYER_MAX_ARMOUR"
 sdk_command = "0x10945"
 note = "Opcode añadido a mano en opcodes.rs: el importador solo cubría el bloque GTA IV."
-tested = false
+tested      = true
+[[native]]
+name        = "player.max_armor"
+address     = "direct_read"
+offset_chain= ["0xB7CD98", "+0x150"]
+type        = "f32"
+convention  = "direct_read"
+confidence  = "high"
+active      = true
+evidence    = "docs/evidence/player.md"
+note        = "CPlayerInfo::m_nMaxArmour (u8); permite player.armor = player.max_armor."
+tested      = true

@@ -501,6 +501,7 @@ fn load_field(f: &NativeField) -> Result<Value, VmError> {
         match f {
             NativeField::Health      => Ok(Value::Float(crate::player::get_health())),
             NativeField::MaxHealth   => Ok(Value::Float(crate::player::get_max_health())),
+            NativeField::MaxArmor    => Ok(Value::Float(crate::player::get_max_armor())),
             NativeField::Armor       => Ok(Value::Float(crate::player::get_armor())),
             // CPlaceable::GetPosition() de plugin-sdk: usar m_matrix->pos cuando
             // existe matriz; si no, m_placement.m_vPosn. Antes se leía +0x44
@@ -544,6 +545,9 @@ fn store_field(f: &NativeField, v: Value) -> Result<(), VmError> {
             NativeField::Armor => {
                 let fv = coerce_to_f32(&v)?;
                 crate::player::set_armor(fv);
+            }
+            NativeField::MaxArmor => {
+                crate::player::set_max_armor(coerce_to_f32(&v)?);
             }
             NativeField::MaxHealth => {
                 // read-only field — silently ignore

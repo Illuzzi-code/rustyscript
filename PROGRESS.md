@@ -25,7 +25,7 @@
 | Eventos del juego con hook | 1 (`on frame`) vs ~30 en `plugin-sdk Events.h` |
 | Versiones de juego soportadas | 1 (GTA SA 1.0 US, VAs fijas) |
 | Validación en juego | ✅ Fases 0-5 básicas (posiciones, entidades y cinemáticas confirmadas) |
-| Catálogo con `tested = true` | **34 de 86 entradas** |
+| Catálogo con `tested = true` | **40 de 87 entradas** |
 | Configuración en runtime | ✅ `RustyScript.toml` (budget, trazas, `scm_probe`, 3 teclas) |
 | Avance global estimado vs CLEO/Sanny Builder completo | **≈36 % completado · ≈64 % restante** |
 | Avance estimado vs "lenguaje útil para mods comunes" | **≈78 % completado · ≈22 % restante** |
@@ -291,4 +291,5 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | **Fase 6 grupo 2 implementado**: health_above/armor_add/max_health_up/max_armor_up/max_armor vía SCM; `GET_PLAYER_MAX_ARMOUR 0945` añadido al catálogo; test de empaquetado (22); catálogo 86 entradas. |
 | 2026-11-29 | Fix grupo 2 tras primera prueba: handler `0945` escribe byte 0/1 (leído como float dio ~1.4e-40) → `player_max_armor` lee `CPlayerInfo+0x150`; `055F` consume 1 parámetro; prueba movida a F2..F5 dentro de partida con armadura a 0. |
 | 2026-11-29 | Fix final grupo 2: todos los opcodes del grupo 2 sustituidos por campos directos (los handlers tenían parámetros inconsistentes y 055F crasheaba). Base CPlayerInfo corregida a `CWorld::Players 0xB7CD98`. Budget de frame subido a 3000us por las 2 llamadas SCM de la cámara fija. |
+| 2026-11-29 | **Grupo 2 validado ✅**: F2 true, F3 max=100, F4 armor 0→30, F5 tope 100→110→120 sin crash. Añadido campo `player.max_armor` (r/w) para `player.armor = player.max_armor`. F5 parece bajar la barra porque el tope crece. |
 

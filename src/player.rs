@@ -61,6 +61,13 @@ pub unsafe fn add_max_health(v: f32) {
     if hp > next { write_float(ped, PED_OFFSET_HEALTH, next); }
 }
 
+/// Fija m_nMaxArmour de CPlayerInfo (u8, offset 0x150).
+#[inline]
+pub unsafe fn set_max_armor(v: f32) {
+    let p = player_info_base().add(PLAYERINFO_OFFSET_MAX_ARMOR);
+    p.write(v.max(0.0).min(255.0) as u8);
+}
+
 /// Aumenta m_nMaxArmour de CPlayerInfo (u8, offset 0x150).
 #[inline]
 pub unsafe fn add_max_armor(v: f32) {

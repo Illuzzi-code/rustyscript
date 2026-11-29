@@ -71,6 +71,7 @@ pub enum NativeField {
     Money,
     WantedLevel,
     MaxWanted,
+    MaxArmor,   // CPlayerInfo+0x150 (u8) — máximo de armadura
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -743,6 +744,7 @@ fn ident_to_native_field(s: &str) -> Option<NativeField> {
         "money"        => Some(NativeField::Money),
         "wanted_level" => Some(NativeField::WantedLevel),
         "max_wanted"   => Some(NativeField::MaxWanted),
+        "max_armor"    => Some(NativeField::MaxArmor),
         _              => None,
     }
 }
