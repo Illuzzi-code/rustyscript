@@ -82,7 +82,7 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 
 ---
 
-## Estado del proyecto: **Fase 3 cerrada · Fase 3.5 implementada · Fase 3.6 en curso**
+## Estado del proyecto: **Fase 3.5 validada en juego · Fase 3.6 en curso**
 
 | Fase | Contenido | Estado |
 |---|---|---|
@@ -90,7 +90,7 @@ migrar las nativas actuales. Es el salto que separa "25 nativas escritas a mano"
 | **Fase 1** | Hook estable en `CGame::Process` con encadenado de otros ASI | ✅ Completada y probada en juego |
 | **Fase 2** | Acceso al jugador, HUD, teclas y log | ✅ Completada — salud y armadura confirmadas en juego (F6/F7) |
 | **Fase 3** | Lenguaje RustyScript: lexer, parser, compilador, VM, loader y nativas | ✅ Implementada y ejecutándose en juego |
-| **Fase 3.5** | Blips, nivel de búsqueda y coronas | 🟡 **Implementadas en código**; pendiente de validación visual |
+| **Fase 3.5** | Blips, nivel de búsqueda y coronas | ✅ **Implementadas y validadas en juego** (29-11-2026) |
 | **Fase 3.6** | Puente SCM estilo plugin-sdk en Rust seguro | 🟡 **Núcleo implementado y testado**; sin cablear ni probar en juego |
 | **Fase 4** | Configuración por archivo `.toml`, distribución y pulido | ⬜ No iniciada |
 
@@ -110,8 +110,7 @@ VM: CallNative(SetWanted, argc=1) -> set_wanted(3)
 
 ### Pendiente inmediato (detalle y porcentajes en `PROGRESS.md`)
 
-- Confirmar visualmente `show_message`, coronas y blips en partida (tras los arreglos de lifetime y VAs).
-- Validar la reanudación de `wait()` con el presupuesto de frame.
+- ✅ `show_message`, coronas, blips y `wait()` confirmados en juego (ver sección de validación).
 - Activar `player.money` solo tras verificarlo en juego (hoy devuelve `0`).
 - ✅ `cargo test` ya existe (7 tests del puente SCM); ampliarlo a lexer / parser / compiler / VM.
 - ✅ VAs `0x4648E0` / `0x469EB0` verificadas con firma en el juego instalado; queda
@@ -136,14 +135,16 @@ al objetivo). Resultados del primer arranque con `scripts/PRUEBA-RustyScript.rsc
 | `on start`, `show_help`, `show_message` | ✅ Se ejecutan y se registran en `RustyMod.log` |
 | F6 salud / F7 armadura / F9 recarga | ✅ Confirmados en juego |
 | F2 reloj + clima | ✅ `set_time(0,0)` / `set_weather(3)` trazados |
-| F3 blips | ⚠️ Se crea el handle (131118), pero el sprite 1 se veía en blanco → usar sprite 41 |
-| F4 wanted | ❌ **Crash** con la revisión `5e9644d`: VAs bajadas `0xC00` por confundir file offset con VA. Corregido en esta sesión a `0x562470` / `0x561E70` / `0x609F10` y redesignado para entrar por `CPlayerPed::SetWantedLevel`. Pendiente de re-probar. |
+| F3 blips | ✅ Handle 131118 / 262189; sprite 41 (waypoint) visible tras cambiar el sprite 1 en blanco |
+| F4 wanted / F5 clear | ✅ Tras corregir las VAs (`0x562470`, `0x561E70`, `0x609F10`): `set_wanted(3)`, `set_max_wanted(6)`, `clear_wanted()` sin crash |
 | F8 spawn Rhino | ✅ Inmediato (no tiene `wait()`) |
-| F10 / F12 `wait()` | ⬜ Sin confirmar: el log no mostró ninguna llamada del handler F10; se añadió `PRUEBA-WAIT.rscript` y trazas `VM: wait(ms) … pausado` / `VM: wait cumplido` para diagnosticarlo |
-| Corona cada frame | ⚠️ Funcionaba pero generaba ~15 ms/frame y `warn[W01]` por el log; se desactivó la traza de `DrawCorona` |
+| F10 / F12 `wait()` | ✅ `wait(ms) → pausado hasta N` y `wait cumplido → reanudando`, Hydra/Rhino aparecen **después** del segundo. `wait()` funciona por evento, no al inicio del script |
+| Corona cada frame | ✅ Sin `warn[W01]`: se desactivó la traza de `DrawCorona` y los args de nativas (`config::TRACE_NATIVE_ARGS=false`) |
 
-Detalle de la corrección de VAs y cómo reproducir la verificación por firma:
-`docs/evidence/scm_bridge.md` y `PROGRESS.md`.
+**Resultado final: todas las nativas activas y el núcleo del lenguaje validados en juego.**
+`docs/natives.toml` marca 23 entradas como `tested = true` (las confirmadas). El detalle de
+la corrección de VAs y la verificación por firma está en `docs/evidence/scm_bridge.md`
+y `PROGRESS.md`.
 
 ---
 

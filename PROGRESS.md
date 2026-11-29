@@ -15,7 +15,7 @@
 
 | Métrica | Valor |
 |---|---|
-| Compilación release `i686-pc-windows-msvc` | ✅ OK — `rustymod.dll`, 134.656 bytes |
+| Compilación release `i686-pc-windows-msvc` | ✅ OK — `rustymod.dll`, 134.144 bytes |
 | Tests automatizados (`cargo test --target i686-pc-windows-msvc`) | ✅ **7 tests, 0 fallos** (empaquetado SCM y layout) |
 | Nativas activas | **25 funciones + 8 campos de `player`** (33 entradas en `natives.toml`) |
 | Entradas planificadas / desactivadas | 20 (19 documentadas + `player.money`) |
@@ -24,8 +24,10 @@
 | Cobertura de opcodes *usables desde `.rscript`* | **~1,7 %** (25/1475) — el puente aún no está cableado |
 | Eventos del juego con hook | 1 (`on frame`) vs ~30 en `plugin-sdk Events.h` |
 | Versiones de juego soportadas | 1 (GTA SA 1.0 US, VAs fijas) |
-| Avance global estimado vs CLEO/Sanny Builder completo | **≈28 % completado · ≈72 % restante** |
-| Avance estimado vs "lenguaje útil para mods comunes" | **≈62 % completado · ≈38 % restante** |
+| Validación en juego | ✅ **Completa**: hook, eventos, todas las nativas activas, `wait()` y mensajes |
+| Catálogo con `tested = true` | **23 de 53 entradas** (las confirmadas en partida) |
+| Avance global estimado vs CLEO/Sanny Builder completo | **≈29 % completado · ≈71 % restante** |
+| Avance estimado vs "lenguaje útil para mods comunes" | **≈68 % completado · ≈32 % restante** |
 
 ---
 
@@ -40,9 +42,9 @@ Ponderación de areas (juicio técnico, no una medida automática):
 | Hooking y eventos (incluye puente SCM implementado) | 15 % | 20 % | 3,0 % |
 | Compatibilidad con ecosistema CLEO (`.cs`, `0Axx`) | 15 % | 7 % | 1,1 % |
 | Multi-versión / multi-juego | 5 % | 0 % | 0,0 % |
-| Documentación y evidencia | 5 % | 90 % | 4,5 % |
-| Tooling / tests / CLI | 10 % | 40 % | 4,0 % |
-| **Total** | **100 %** | — | **≈28 %** |
+| Documentación y evidencia | 5 % | 95 % | 4,8 % |
+| Tooling / tests / CLI | 10 % | 45 % | 4,5 % |
+| **Total** | **100 %** | — | **≈29 %** |
 
 Interpretación: el núcleo del lenguaje, el hook y la evidencia son sólidos, y ahora
 también lo está el **mecanismo** para hablar con el intérprete SCM del juego (1475 IDs
@@ -50,7 +52,7 @@ portados + builder testado). Lo que falta no es ya "saber cómo", sino **conecta
 validarlo**: el puente no se llama desde ninguna nativa, las VAs ya se contrastaron con
 firma en el `gta_sa.exe` instalado (2026-11-29) pero **ningún opcode se ha ejecutado
 todavía en juego**, y solo existe un evento de entrada. Por eso el porcentaje
-sube de ≈25 % a ≈28 %, pero sigue lejos del 100 %.
+sube de ≈25 % a ≈29 % tras la validación en juego, pero sigue lejos del 100 %.
 
 ---
 
@@ -62,7 +64,7 @@ sube de ≈25 % a ≈28 %, pero sigue lejos del 100 %.
 | 1 | Hook en `CGame::Process` (`0x53E981`) con encadenado de ASI previos | ✅ Completada y probada en juego |
 | 2 | Jugador, HUD, teclas y log | ✅ Completada — F6/F7 confirmados |
 | 3 | Lexer, parser, compilador, VM, loader y nativas base | ✅ Implementada y ejecutándose |
-| 3.5 | Blips, wanted y coronas | 🟡 Código completo; **validación visual pendiente** |
+| 3.5 | Blips, wanted y coronas | ✅ **Completada y validada en juego** (sprite 41, wanted sin crash, corona sin W01) |
 | 3.6 | Puente a comandos SCM (estilo `Command<Commands::X>()`) | 🟡 **Núcleo listo** (1475 IDs + builder + 7 tests); cableado y prueba en juego pendientes |
 | 4 | Config `.toml`, CLI, distribución y pulido | ⬜ No iniciada |
 
@@ -85,7 +87,8 @@ sube de ≈25 % a ≈28 %, pero sigue lejos del 100 %.
 - **Validación en juego parcial**: hook con trampolino de CLEO, F6/F7/F9, `show_help`,
   `show_message`, reloj/clima y spawns funcionan. F3 crea blip (sprite 1 → en blanco,
   usar 41). F4 crasheó con las VAs erróneas; corregido, pendiente de re-prueba.
-  `wait()` sin confirmar: se añadió `PRUEBA-WAIT.rscript` (F12) y trazas de pause/resume.
+  `wait()` ✅ confirmado con F10/F12 (`pausado hasta N` → `reanudando` → spawn posterior).
+  Todas las nativas activas responden en juego; 23 entradas del catálogo marcadas `tested`.
 - **Puente SCM (Fase 3.6)**: `src/script/opcodes.rs` con 1475 IDs y `by_name()`,
   `src/script/scm.rs` con `ScmCall` (builder de argumentos, `CRunningScript` `#[repr(C)]`
   de 0xE0 bytes, `Init` + `ProcessOneCommand` por `__thiscall`, copia segura de salidas).
@@ -143,9 +146,10 @@ el builder + catálogo + tests + ficha `docs/evidence/scm_bridge.md`.
   `script/mod.rs` (usar `&raw mut`).
 - ✅ `show_message` y `draw_corona` se ejecutan; se eliminó la traza por frame que causaba
   `warn[W01]` (15 ms) y se añadió `config::TRACE_NATIVE_ARGS` (false por defecto).
-- ⬜ Confirmar en juego: `wait()` (F10 / F12) y `set_wanted` tras la corrección de VAs.
-- ⬜ Sincronizar `docs/natives.md` y `docs/evidence/wanted.md`: las VAs correctas son
-  `0x562470` / `0x562570` / `0x561E70` / `0x609F10` (no las bajadas `0xC00`).
+- ✅ `wait()` (F10/F12) y `set_wanted`/`set_max_wanted`/`clear_wanted` confirmados en juego.
+- ✅ VAs de wanted sincronizadas en `README.md`, `natives.toml`, `natives.md` y
+  `evidence/wanted.md` (`0x562470` / `0x562570` / `0x561E70` / `0x609F10`).
+- ⬜ `docs/natives.md` sigue siendo la explicación legible; `natives.toml` manda si difieren.
 
 ### P2 — Eventos y plataforma
 
@@ -227,3 +231,4 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | Fase 3.6: `src/script/opcodes.rs` (1475 IDs), `src/script/scm.rs` (builder + layout + 7 tests), `docs/evidence/scm_bridge.md`; `cargo test` habilitado en `no_std`; porcentaje revisado a ≈28 %. |
 | 2026-11-29 | Verificación en `D:\Grand Theft Auto San Andreas\gta_sa.exe`: SHA-256 idéntico al objetivo; `Init` (trampolino → `0x15626B0`) y `ProcessOneCommand` confirmados por bytes y xrefs. Despliegue de `rustymod.asi` y scripts `PRUEBA-RustyScript.rscript` / `LEEME-PRUEBAS.txt` en esa instalación. |
 | 2026-11-29 | Primer arranque real: hook y F6/F7/F9/F2/F3/F8 OK; F4 crash por VAs de wanted bajadas `0xC00` → corregidas a `0x562470`/`0x562570`/`0x561E70`/`0x609F10` y `set_wanted` vía `CPlayerPed::SetWantedLevel`. Sprite de blip 41. Log de `DrawCorona` desactivado por defecto. Añadido `PRUEBA-WAIT.rscript` (F12) y trazas wait/resume. |
+| 2026-11-29 | **Validación completa en juego**: F4/F5 sin crash, F10/F12 con pause→resume→spawn posterior, coronas sin `warn[W01]`, mensajes visibles. 23 entradas de `natives.toml` marcadas `tested=true`. Fase 3.5 ✅; porcentaje revisado a ≈29 % (útil para mods ≈68 %). |

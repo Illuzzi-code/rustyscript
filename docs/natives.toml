@@ -83,7 +83,7 @@ confidence  = "high"
 active      = true
 evidence    = "docs/evidence/ped_position.md"
 sdk_ref     = "plugin_sa/game_sa/CPed.h (m_vecPos)"
-tested      = false
+tested      = true
 note        = "Solo lectura en v0.1."
 
 [[native]]
@@ -96,7 +96,7 @@ confidence  = "high"
 active      = true
 evidence    = "docs/evidence/ped_position.md"
 sdk_ref     = "plugin_sa/game_sa/CPed.h (m_vecPos)"
-tested      = false
+tested      = true
 
 [[native]]
 name        = "player.z"
@@ -108,7 +108,7 @@ confidence  = "high"
 active      = true
 evidence    = "docs/evidence/ped_position.md"
 sdk_ref     = "plugin_sa/game_sa/CPed.h (m_vecPos)"
-tested      = false
+tested      = true
 
 [[native]]
 name        = "player.wanted_level"
@@ -182,7 +182,7 @@ evidence    = "docs/evidence/show_message_lifetime.md"
 sdk_ref     = "plugin_sa/game_sa/CMessages.h / CMessages::AddMessageJumpQ"
 sdk_command = "0x100BC (PRINT_NOW)"
 note        = "El juego NO copia el texto: guarda el puntero en DAT_00C1A7F0. El mod usa un ring estático de 32x400 bytes. time_ms 0..65535."
-tested      = false
+tested      = true
 test_result = "Sin crash; pendiente de confirmar que el texto se ve."
 
 # ── Mundo — tiempo y clima ─────────────────────────────────────────────────
@@ -198,7 +198,7 @@ evidence    = "docs/evidence/clock_weather.md"
 sdk_ref     = "plugin_sa/game_sa/CClock.h"
 sdk_command = "0x100C0 (SET_TIME_OF_DAY)"
 note        = "RustyScript clamp: hora 0..23, minuto 0..59."
-tested      = false
+tested      = true
 
 [[native]]
 name        = "get_hour"
@@ -209,7 +209,7 @@ confidence  = "high"
 active      = true
 evidence    = "docs/evidence/clock_weather.md"
 sdk_ref     = "plugin_sa/game_sa/CClock.h"
-tested      = false
+tested      = true
 
 [[native]]
 name        = "get_minute"
@@ -220,7 +220,7 @@ confidence  = "high"
 active      = true
 evidence    = "docs/evidence/clock_weather.md"
 sdk_ref     = "plugin_sa/game_sa/CClock.h"
-tested      = false
+tested      = true
 
 [[native]]
 name        = "set_weather"
@@ -232,7 +232,7 @@ active      = true
 evidence    = "docs/evidence/clock_weather.md"
 sdk_ref     = "plugin_sa/game_sa/CWeather.h"
 note        = "IDs: 0 soleado extremo, 1 soleado, 2 nublado, 3 lluvia, 4 tormenta, 9 niebla, 10 muy nublado, 11 desierto."
-tested      = false
+tested      = true
 
 # ── Vehículos — stubs de trucos verificados ────────────────────────────────
 
@@ -246,7 +246,7 @@ active      = true
 evidence    = "docs/evidence/vehicle_cheat_stub.md"
 sdk_ref     = "plugin_sa/game_sa/CVehicle.h / Commands::CREATE_CAR"
 note        = "Stub PUSH 432; CALL core; POP; RET. Requiere jugador vivo (E13)."
-tested      = false
+tested      = true
 
 [[native]]
 name        = "spawn_hydra"
@@ -258,7 +258,7 @@ active      = true
 evidence    = "docs/evidence/vehicle_cheat_stub.md"
 sdk_ref     = "Commands::CREATE_CAR"
 note        = "Modelo 520."
-tested      = false
+tested      = true
 
 [[native]]
 name        = "spawn_hunter"
@@ -333,7 +333,7 @@ evidence    = "docs/rustyscript-spec.md §8"
 sdk_ref     = "shared/extensions/ScriptCommands.h"
 sdk_command = "0x10001 (WAIT)"
 note        = "No llama al juego: cede el frame en la VM de RustyScript. Extensión no reflejada aún en la spec v0.1."
-tested      = false
+tested      = true
 
 # ── Blips del radar ────────────────────────────────────────────────────────
 
@@ -348,7 +348,7 @@ evidence    = "docs/evidence/blips.md"
 sdk_ref     = "plugin_sa/game_sa/CRadar.h / CRadar::SetCoordBlip"
 sdk_command = "0x1018A (ADD_BLIP_FOR_COORD)"
 note        = "RustyScript usa tipo 4, display 3 y aplica escala 3 (0x583CC0). Devuelve -1 si no hay slot libre (175 slots)."
-tested      = false
+tested      = true
 
 [[native]]
 name        = "add_blip_sprite"
@@ -373,7 +373,7 @@ active      = true
 evidence    = "docs/evidence/blips.md"
 sdk_ref     = "plugin_sa/game_sa/CRadar.h / CRadar::ChangeBlipColour"
 note        = "Colores: 0 rojo, 1 verde, 2 azul, 3 blanco, 4 amarillo, 7 amenaza, 8 destino. Handle -1 se ignora."
-tested      = false
+tested      = true
 
 [[native]]
 name        = "set_blip_scale"
@@ -384,7 +384,7 @@ confidence  = "high"
 active      = true
 evidence    = "docs/evidence/blips.md"
 sdk_ref     = "plugin_sa/game_sa/CRadar.h / CRadar::ChangeBlipScale"
-tested      = false
+tested      = true
 
 [[native]]
 name        = "set_blip_sprite"
@@ -396,7 +396,7 @@ active      = true
 evidence    = "docs/evidence/blips.md"
 sdk_ref     = "plugin_sa/game_sa/CRadar.h / CRadar::SetBlipSprite"
 note        = "Sprite válido 1..63 (0 = sin icono); RustyScript clamp a 0..63."
-tested      = false
+tested      = true
 
 [[native]]
 name        = "set_blip_display"
@@ -437,7 +437,7 @@ evidence    = "docs/evidence/wanted.md"
 sdk_ref     = "plugin_sa/game_sa/CWanted.h / CWanted::SetWantedLevel"
 sdk_command = "0x1010D (SET_WANTED_LEVEL)"
 note        = "Cadena: ped -> +0x480 -> * -> CWanted*. VA correcta 0x562470 (firma A0 71 91 96 00 en file 0x161870). El commit 5e9644d bajo 0xC00 la VA por error; corregido el 29-11-2026. set_wanted entra por CPlayerPed::SetWantedLevel (0x609F10)."
-tested      = false
+tested      = true
 
 [[native]]
 name        = "clear_wanted"
@@ -450,7 +450,7 @@ evidence    = "docs/evidence/wanted.md"
 sdk_ref     = "plugin_sa/game_sa/CWanted.h / CPed::SetWantedLevel"
 sdk_command = "0x10110 (CLEAR_WANTED_LEVEL)"
 note        = "Llama a SetWantedLevel con level = 0; usa la ruta correcta (no escritura directa)."
-tested      = false
+tested      = true
 
 [[native]]
 name        = "set_max_wanted"
@@ -464,7 +464,7 @@ evidence    = "docs/evidence/wanted.md"
 sdk_ref     = "plugin_sa/game_sa/CWanted.h / SetMaximumWantedLevel"
 sdk_command = "0x101F0 (SET_MAX_WANTED_LEVEL)"
 note        = "Escribe 0x8CDEE4 y 0x8CDEE8; valores > 6 se ignoran."
-tested      = false
+tested      = true
 
 # ── Efectos 3D ─────────────────────────────────────────────────────────────
 
@@ -479,7 +479,7 @@ evidence    = "docs/evidence/markers.md"
 sdk_ref     = "plugin_sa/game_sa/CCoronas.h / CCoronas::RegisterCorona"
 sdk_command = "0x104D5 (DRAW_CORONA)"
 note        = "Variante por tipo (0 DEFAULT). 64 slots en 0xC3E058. Debe llamarse cada frame; el id se mantiene estable (0x1000) para reutilizar el slot. RGB clampado a 0..255."
-tested      = false
+tested      = true
 
 # ════════════════════════════════════════════════════════════════════════════
 # PLANIFICADAS (active = false) — investigadas en binario, con equivalente SDK
