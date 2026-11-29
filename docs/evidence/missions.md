@@ -170,3 +170,16 @@ Validado en juego con `PRUEBA-MISION.rscript`:
 `DISPLAY_ONSCREEN_COUNTER 0150` resolvían a direcciones inválidas con la jump table
 conocida (`0x466E13` es en realidad el handler de `ADD_AMMO_TO_PLAYER`). No se
 publican nativas hasta verificar sus parámetros, igual que con `01B8`/`02D7`.
+
+## 7. `sphere_remove` y ejemplo de 00FE (2026-12-01)
+
+Añadida `sphere_remove(handle)` con `REMOVE_SPHERE 03BD` empaquetado como un solo
+parámetro (handle), según la sintaxis CLEO `destroy_sphere 0@`. Su handler no se
+localizó de forma segura en la jump table, así que está marcado con precaución en
+el catálogo; si falla en juego se sustituirá por una llamada directa al array de
+`C3dMarker`.
+
+Ejemplo desplegado: `scripts/PRUEBA-00FE.rscript`. Crea una esfera con
+`sphere_add(x,y,z,r)` y guarda sus coordenadas; con `player_near(x,y,z,r)`
+(equivalente a `LOCATE_CHAR_ANY_MEANS_3D 00FE`) comprueba si el jugador está a
+3 m del punto; si está cerca, llama a `sphere_remove(handle)` y limpia la variable.

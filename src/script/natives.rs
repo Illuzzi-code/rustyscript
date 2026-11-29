@@ -91,6 +91,7 @@ pub fn call_native(func: &NativeFunc, args: &[Value]) -> Result<Value, VmError> 
         NativeFunc::PlayerAmmo           => native_player_ammo(opcodes::SET_CHAR_AMMO, "SET_CHAR_AMMO", args),
         NativeFunc::PlayerAmmoAdd        => native_player_ammo(opcodes::ADD_AMMO_TO_CHAR, "ADD_AMMO_TO_CHAR", args),
         NativeFunc::SphereAdd            => native_sphere_add(args),
+        NativeFunc::SphereRemove         => native_sphere_remove(args),
         NativeFunc::MarkerAdd            => native_marker_add(args),
         NativeFunc::MarkerRemove         => native_marker_remove(args),
         NativeFunc::MarkerClearAll       => native_marker_clear_all(),
@@ -1213,6 +1214,21 @@ fn native_sphere_add(args: &[Value]) -> Result<Value, VmError> {
     let h = unsafe { track_handle(slot) };
     crate::log!("SCM ADD_SPHERE({:.1},{:.1},{:.1},{:.1}) -> {:?}", x, y, z, r, h);
     Ok(h)
+}
+
+/// REMOVE_SPHERE 0x03BD — CLEO: `destroy_sphere handle` (1 parámetro).
+/// Handler no localizado de forma segura en la jump table; usa el formato
+/// estándar de CLEO. Si falla, se puede cambiar a llamada directa al array.
+fn native_sphere_remove(args: &[Value]) -> Result<Value, VmError> {
+    unsafe {
+        let scm = resolve_handle(&args[0]).ok_or_else(|| VmError {
+            msg: String::from("error[E12]: handle de esfera inválido"), line: 0,
+        })?;
+        ScmCall::new(opcodes::REMOVE_SPHERE).arg_i32(scm).call().map_err(scm_err)?;
+        untrack_handle(&args[0]);
+        crate::log!("SCM REMOVE_SPHERE({})", scm);
+    }
+    Ok(Value::Nil)
 }
 
 /// C3dMarkers::User3dMarkerSet @0x720FD0 (cdecl) — 5 slots de misión.

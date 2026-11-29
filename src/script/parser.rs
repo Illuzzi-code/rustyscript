@@ -172,6 +172,7 @@ pub enum NativeFunc {
     PlayerAmmoAdd,       // (n: int)                 — ADD_AMMO_TO_PLAYER 0113
     // Fase 8 — misiones
     SphereAdd,           // (x,y,z,radius) -> handle  — ADD_SPHERE 03BC
+    SphereRemove,        // (handle)                 — REMOVE_SPHERE 03BD
     MarkerAdd,           // (x,y,z,colour) -> handle  — C3dMarkers::User3dMarkerSet
     MarkerRemove,        // (handle)
     MarkerClearAll,      // ()
@@ -847,6 +848,7 @@ fn ident_to_native_func(s: &str) -> Option<NativeFunc> {
         "player_ammo"           => Some(NativeFunc::PlayerAmmo),
         "player_ammo_add"       => Some(NativeFunc::PlayerAmmoAdd),
         "sphere_add"            => Some(NativeFunc::SphereAdd),
+        "sphere_remove"         => Some(NativeFunc::SphereRemove),
         "marker_add"            => Some(NativeFunc::MarkerAdd),
         "marker_remove"         => Some(NativeFunc::MarkerRemove),
         "marker_clear_all"      => Some(NativeFunc::MarkerClearAll),

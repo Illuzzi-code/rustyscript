@@ -1318,3 +1318,14 @@ active = true
 evidence = "docs/evidence/missions.md"
 note = "Distancia euclidea desde player.x/y/z (equivalente a LOCATE_CHAR_ANY_MEANS_3D 00FE)."
 tested      = true
+[[native]]
+name = "sphere_remove"
+address = "scm:0x03BD"
+convention = "scm_handler"
+signature = "fn(handle: handle)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/missions.md"
+sdk_command = "0x103BD"
+note = "CLEO destroy_sphere handle (1 parametro). Handler no localizado de forma segura; usar con precaucion."
+tested = false

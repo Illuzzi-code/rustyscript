@@ -724,6 +724,7 @@ impl Compiler {
                     | NativeFunc::PlayerAmmo
                     | NativeFunc::PlayerAmmoAdd
                     | NativeFunc::SphereAdd
+                    | NativeFunc::SphereRemove
                     | NativeFunc::MarkerAdd
                     | NativeFunc::MarkerRemove
                     | NativeFunc::MarkerClearAll
@@ -826,6 +827,7 @@ fn native_arity(func: &NativeFunc) -> usize {
         NativeFunc::PlayerAmmo           => 1,
         NativeFunc::PlayerAmmoAdd        => 1,
         NativeFunc::SphereAdd            => 4,
+        NativeFunc::SphereRemove         => 1,
         NativeFunc::MarkerAdd            => 4,
         NativeFunc::MarkerRemove         => 1,
         NativeFunc::MarkerClearAll       => 0,

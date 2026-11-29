@@ -16,7 +16,7 @@
 | Métrica | Valor |
 |---|---|
 | Compilación release `i686-pc-windows-msvc` | ✅ OK — `rustymod.dll`, 138.240 bytes |
-| Tests automatizados (`cargo test --target i686-pc-windows-msvc`) | ✅ **26 tests, 0 fallos** (SCM, layout, lexer/parser/compiler, config y cadenas) |
+| Tests automatizados (`cargo test --target i686-pc-windows-msvc`) | ✅ **27 tests, 0 fallos** (SCM, layout, lexer/parser/compiler, config y cadenas) |
 | Nativas activas | **47 funciones + 8 campos de `player`** (55 entradas en `natives.toml`) |
 | Entradas planificadas / desactivadas | 20 (19 documentadas + `player.money`) |
 | Opcodes GTA SA en plugin-sdk (referencia) | **1.475** (`ScriptCommandNames.h`) |
@@ -307,5 +307,6 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-30 | **Investigación de misiones completada**: `evidence/missions.md` documenta C3dMarkers (tUser3dMarker 0x1C, 5 slots, User3dMarkerSet @0x720FD0, Delete @0x721090, globals @0xC80258/@0xC7DD58) y opcodes 03A1/03BC/03BD, 0A40-0A42, 00A3/00A4/00FE, 014E/0150/03C3/03C4. Plan Fase 8/9. |
 | 2026-11-30 | **Fase 8 iniciada**: 6 nativas (sphere_add con 4 floats verificados en handler 0x47C598; marker_add/remove/clear_all vía C3dMarkers VAs; player_in_area/near con cálculo directo). Script PRUEBA-MISION.rscript, 26 tests. |
 | 2026-11-30 | **Fase 8 cerrada ✅**: M/N/B/G validados en juego; handles con generación visibles (65536, 65537…). HUD de misión no se expone: handlers 014E/0150 dieron targets inválidos. Siguiente: Fase 9 (eventos de misión). |
+| 2026-12-01 | Añadido `sphere_remove` (REMOVE_SPHERE 03BD) y ejemplo `PRUEBA-00FE.rscript`: esfera fija + `player_near` (equivalente a 00FE) + borrado al acercarse. Handler de 03BD no verificado; documentado con precaución. |
 | 2026-11-29 | **Fase 7 iniciada**: `Value::Handle(u32)` con generación; create_actor/spawn_vehicle devuelven handle tipado; delete/give validan índice+generación; 2 tests nuevos. |
 
