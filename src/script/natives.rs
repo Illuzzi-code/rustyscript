@@ -69,7 +69,7 @@ pub fn call_native(func: &NativeFunc, args: &[Value]) -> Result<Value, VmError> 
         // Fase 6 grupo 1 — jugador principal
         NativeFunc::PlayerChar           => native_player_char(),
         NativeFunc::PlayerPlaying        => scm_cond(opcodes::IS_PLAYER_PLAYING, "IS_PLAYER_PLAYING"),
-        NativeFunc::PlayerAlive          => scm_cond(opcodes::IS_PLAYER_STILL_ALIVE, "IS_PLAYER_STILL_ALIVE"),
+        NativeFunc::PlayerAlive          => native_player_alive(),
         NativeFunc::PlayerDead           => scm_cond(opcodes::IS_PLAYER_DEAD, "IS_PLAYER_DEAD"),
         NativeFunc::PlayerControl        => native_player_bool_cmd(opcodes::SET_PLAYER_CONTROL, "SET_PLAYER_CONTROL", args),
         NativeFunc::PlayerInvincible     => native_player_bool_cmd(opcodes::SET_PLAYER_INVINCIBLE, "SET_PLAYER_INVINCIBLE", args),
@@ -971,6 +971,17 @@ fn scm_cond(id: u32, name: &str) -> Result<Value, VmError> {
     let cond = ScmCall::new(id).arg_i32(0).call().map_err(scm_err)?;
     crate::log!("SCM {} -> {}", name, cond);
     Ok(Value::Bool(cond))
+}
+
+/// IS_PLAYER_STILL_ALIVE 0x0116 NO consulta la salud del ped: solo lee el flag
+/// de misión en 0xBA67CC (función 0x56D220: `a0 cc 67 ba 00; test al; setne al`),
+/// que está a 0 mientras no hay una misión que marque "jugador vivo". Por eso
+/// devuelve false en partida normal. Usamos CPed::IsAlive (health > 0 vía el
+/// handle del jugador) para dar el significado que el nombre promete.
+fn native_player_alive() -> Result<Value, VmError> {
+    let alive = unsafe { crate::player::is_alive() };
+    crate::log!("SCM IS_PLAYER_STILL_ALIVE(real) -> {}", alive);
+    Ok(Value::Bool(alive))
 }
 
 /// GET_PLAYER_CHAR 0x01F5 — (índice 0) → handle SCM del CPed del jugador.

@@ -69,7 +69,7 @@ RustyScript cubre hoy **~10 de esos 262**: salud, armadura, posición, wanted y 
 |---:|---|---|
 | `0x01F5` | `GET_PLAYER_CHAR` | `player_char() -> handle` — abre todos los comandos `CHAR_*` |
 | `0x0256` | `IS_PLAYER_PLAYING` | `player_playing() -> bool` |
-| `0x0116` | `IS_PLAYER_STILL_ALIVE` | `player_alive() -> bool` |
+| `0x0116` | `IS_PLAYER_STILL_ALIVE` | ⚠️ En desuso: solo lee flag de misión `0xBA67CC`; `player_alive()` usa `CPed::IsAlive` |
 | `0x0117` | `IS_PLAYER_DEAD` | `player_dead() -> bool` |
 | `0x0130` | `HAS_PLAYER_BEEN_ARRESTED` | `player_arrested() -> bool` |
 | `0x029F` | `IS_PLAYER_STOPPED` | `player_stopped() -> bool` |
