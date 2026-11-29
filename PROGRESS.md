@@ -71,7 +71,8 @@ evento de entrada.
 | 3.6 | Puente a comandos SCM (estilo `Command<Commands::X>()`) | ✅ **Cerrada**: create/spawn/give/delete validados en juego, 13 tests |
 | 4 | Config `.toml`, CLI, distribución y pulido | 🟡 **Iniciada**: `RustyScript.toml` en runtime, 20 tests; CLI pendiente |
 | 5 | Cinemáticas (cámara / fade / cutscenes) | ✅ **Básica validada**: NUM5..NUM0 confirmados; comandos avanzados de cutscene pendientes |
-| 7 | Handles con generación | 🟡 **Iniciada**: `Value::Handle` para entidades sin punteros |
+| 7 | Handles con generación | 🟡 `Value::Handle` + tabla con generación implementados y testados |
+| 8 | Misiones (marcadores/esferas/zonas/HUD) | 🟡 **Investigación completada** en `evidence/missions.md`; implementación pendiente |
 | 6 | Player avanzado (estado, control, wanted completo, dinero, armas) | ✅ **Cerrada**: 25 nativas validadas en juego (grupos 1-5) |
 
 ---
@@ -303,5 +304,6 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | **Fase 6 grupo 5 parcial**: give_weapon/ammo/ammo_add vía SCM con parámetros verificados en handlers (3/2/2). 01B8 y 02D7 quedan pendientes por jump table insegura. Catálogo 97 entradas. |
 | 2026-11-29 | Fix armas: los opcodes de PLAYER no responden; se usa GET_PLAYER_CHAR + GIVE_WEAPON_TO_CHAR / SET_CHAR_AMMO / ADD_AMMO_TO_CHAR, ya validados con actores. |
 | 2026-11-29 | **Fase 6 cerrada ✅**: armas validadas (G/H/J vía CHAR). 51 entradas tested. Inicia Fase 7: handles con generación en la gramática. |
+| 2026-11-30 | **Investigación de misiones completada**: `evidence/missions.md` documenta C3dMarkers (tUser3dMarker 0x1C, 5 slots, User3dMarkerSet @0x720FD0, Delete @0x721090, globals @0xC80258/@0xC7DD58) y opcodes 03A1/03BC/03BD, 0A40-0A42, 00A3/00A4/00FE, 014E/0150/03C3/03C4. Plan Fase 8/9. |
 | 2026-11-29 | **Fase 7 iniciada**: `Value::Handle(u32)` con generación; create_actor/spawn_vehicle devuelven handle tipado; delete/give validan índice+generación; 2 tests nuevos. |
 
