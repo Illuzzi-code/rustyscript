@@ -166,6 +166,10 @@ pub enum NativeFunc {
     WantedFlashing,      // () -> bool           — WANTED_STARS_ARE_FLASHING 057B
     PlayerMoneyAdd,      // (v: int)
     PlayerMoneyAbove,    // (v: int) -> bool
+    // Fase 6 grupo 5 — armas del jugador (handlers verificados)
+    PlayerGiveWeapon,    // (weapon: int, ammo: int)  — GIVE_WEAPON_TO_PLAYER 01B1
+    PlayerAmmo,          // (n: int)                 — SET_PLAYER_AMMO 017A
+    PlayerAmmoAdd,       // (n: int)                 — ADD_AMMO_TO_PLAYER 0113
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -832,6 +836,9 @@ fn ident_to_native_func(s: &str) -> Option<NativeFunc> {
         "wanted_flashing"       => Some(NativeFunc::WantedFlashing),
         "player_money_add"      => Some(NativeFunc::PlayerMoneyAdd),
         "player_money_above"    => Some(NativeFunc::PlayerMoneyAbove),
+        "player_give_weapon"    => Some(NativeFunc::PlayerGiveWeapon),
+        "player_ammo"           => Some(NativeFunc::PlayerAmmo),
+        "player_ammo_add"       => Some(NativeFunc::PlayerAmmoAdd),
         _                => None,
     }
 }

@@ -210,7 +210,12 @@ Orden de menor a mayor riesgo, reutilizando `ScmCall`:
    `player_money_add(250)` (sumar) y `player_money_above(1000)` (¿money > 1000?
    → bool), **B** = asignar 0. El `show_help` es texto fijo; el valor real se lee
    en `RustyMod.log` (`player.money = 5000`, `player.money += 250 -> 5250`).
-5. **Armas del jugador** y **zonas/estado**.
+5. ✅ **Grupo 5 parcial**: `player_give_weapon(weapon, ammo)` (`01B1`, handler
+   `0x466FE8` con 3 parámetros), `player_ammo(n)` (`017A`, handler `0x4670B5`, 2
+   parámetros) y `player_ammo_add(n)` (`0113`, handler `0x466E13`, 2 parámetros).
+   **Pendientes**: `SET_CURRENT_PLAYER_WEAPON 01B8` e `IS_CURRENT_PLAYER_WEAPON 02D7`
+   (sus entradas en la jump table del switch no se resolvieron de forma segura;
+   no se exponen para evitar crashes). Prueba: `PRUEBA-ARMAS.rscript` (G/H/J).
 6. **Tipo `handle` con generación** en la gramática para que `player_char()` y
    `create_actor()` no sean simples `int`.
 

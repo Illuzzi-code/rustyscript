@@ -716,7 +716,10 @@ impl Compiler {
                     | NativeFunc::WantedMultiplier
                     | NativeFunc::WantedFlashing
                     | NativeFunc::PlayerMoneyAdd
-                    | NativeFunc::PlayerMoneyAbove => {} // allowed
+                    | NativeFunc::PlayerMoneyAbove
+                    | NativeFunc::PlayerGiveWeapon
+                    | NativeFunc::PlayerAmmo
+                    | NativeFunc::PlayerAmmoAdd => {} // allowed
                 }
                 for arg in args {
                     self.emit_expr(arg, line)?;
@@ -810,5 +813,8 @@ fn native_arity(func: &NativeFunc) -> usize {
         NativeFunc::WantedFlashing       => 0,
         NativeFunc::PlayerMoneyAdd       => 1,
         NativeFunc::PlayerMoneyAbove     => 1,
+        NativeFunc::PlayerGiveWeapon     => 2,
+        NativeFunc::PlayerAmmo           => 1,
+        NativeFunc::PlayerAmmoAdd        => 1,
     }
 }

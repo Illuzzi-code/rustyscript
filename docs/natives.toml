@@ -1216,3 +1216,43 @@ active = true
 evidence = "docs/evidence/player.md"
 sdk_command = "0x1010A (IS_SCORE_GREATER)"
 tested      = true
+# ── Fase 6 grupo 5 — armas del jugador ─────────────────────────────────────
+
+[[native]]
+name = "player_give_weapon"
+address = "scm:0x01B1"
+convention = "scm_handler"
+signature = "fn(weapon: int, ammo: int)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::GIVE_WEAPON_TO_PLAYER"
+sdk_command = "0x101B1"
+note = "Handler 0x466FE8: jugador 0 + weapon + ammo (3 parametros)."
+tested = false
+
+[[native]]
+name = "player_ammo"
+address = "scm:0x017A"
+convention = "scm_handler"
+signature = "fn(n: int)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::SET_PLAYER_AMMO"
+sdk_command = "0x1017A"
+note = "Handler 0x4670B5: jugador 0 + cantidad (2 parametros)."
+tested = false
+
+[[native]]
+name = "player_ammo_add"
+address = "scm:0x0113"
+convention = "scm_handler"
+signature = "fn(n: int)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::ADD_AMMO_TO_PLAYER"
+sdk_command = "0x10113"
+note = "Handler 0x466E13: jugador 0 + cantidad (2 parametros)."
+tested = false

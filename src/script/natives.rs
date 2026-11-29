@@ -87,6 +87,9 @@ pub fn call_native(func: &NativeFunc, args: &[Value]) -> Result<Value, VmError> 
         NativeFunc::WantedFlashing       => native_wanted_flashing(),
         NativeFunc::PlayerMoneyAdd       => native_money_add(args),
         NativeFunc::PlayerMoneyAbove     => native_money_above(args),
+        NativeFunc::PlayerGiveWeapon     => native_player_give_weapon(args),
+        NativeFunc::PlayerAmmo           => native_player_ammo(opcodes::SET_PLAYER_AMMO, "SET_PLAYER_AMMO", args),
+        NativeFunc::PlayerAmmoAdd        => native_player_ammo(opcodes::ADD_AMMO_TO_PLAYER, "ADD_AMMO_TO_PLAYER", args),
         // Wait is handled directly by the VM's Opcode::Wait, never reaches here.
         NativeFunc::Wait => Err(VmError {
             msg: String::from("wait() must be compiled to Opcode::Wait"),
@@ -1127,6 +1130,35 @@ fn native_wanted_flashing() -> Result<Value, VmError> {
     Ok(Value::Bool(cond))
 }
 
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// FASE 6 GRUPO 5 — ARMAS DEL JUGADOR
+// ════════════════════════════════════════════════════════════════════════════
+
+/// GIVE_WEAPON_TO_PLAYER 0x01B1 — handler 0x466FE8: CollectParameters(1)
+/// (jugador) + CollectParameters(1) (arma) + rama con munición.
+fn native_player_give_weapon(args: &[Value]) -> Result<Value, VmError> {
+    let weapon = arg_i32(args, 0)?;
+    let ammo = arg_i32(args, 1)?;
+    ScmCall::new(opcodes::GIVE_WEAPON_TO_PLAYER)
+        .arg_i32(0)
+        .arg_i32(weapon)
+        .arg_i32(ammo)
+        .call()
+        .map_err(scm_err)?;
+    crate::log!("SCM GIVE_WEAPON_TO_PLAYER(0, {}, {})", weapon, ammo);
+    Ok(Value::Nil)
+}
+
+/// SET_PLAYER_AMMO 0x017A / ADD_AMMO_TO_PLAYER 0x0113 — handlers
+/// 0x4670B5 y 0x466E13: CollectParameters(1) + CollectParameters(1).
+fn native_player_ammo(id: u32, name: &str, args: &[Value]) -> Result<Value, VmError> {
+    let n = arg_i32(args, 0)?.max(0);
+    ScmCall::new(id).arg_i32(0).arg_i32(n).call().map_err(scm_err)?;
+    crate::log!("SCM {}(0, {})", name, n);
+    Ok(Value::Nil)
+}
 
 /// Dinero del jugador vía opcodes canónicos del juego (un solo parámetro):
 /// ADD_SCORE 0109, IS_SCORE_GREATER 010A, STORE_SCORE 010B. Así el HUD se
