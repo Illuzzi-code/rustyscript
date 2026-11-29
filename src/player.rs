@@ -30,17 +30,22 @@ pub unsafe fn get_ped() -> *mut u8 {
     ped_ptr as *mut u8
 }
 
-/// CWorld::Players es un array INLINE de CPlayerInfo en 0xB7CD98 (stride 0x190).
-/// 0xB74490 es el pool de peds (doble deref) — usarlo como CPlayerInfo daba 0.
+/// CWorld::Players @ 0xB7CD98 contiene un PUNTERO a CPlayerInfo[0]
+/// (game.rs: "El jugador 0 está en *(0xB7CD98 + 0x00)"). Usar la dirección
+/// directa leía campos equivocados (dinero 350 en vez del real).
 #[inline]
 unsafe fn player_info_base() -> *mut u8 {
-    CWORLD_PLAYERS_NEW as *mut u8
+    let p = (CWORLD_PLAYERS_NEW as *const usize).read();
+    if p == 0 || p < 0x10000 || p > 0xF0000000 { return core::ptr::null_mut(); }
+    p as *mut u8
 }
 
 /// Máximo de armadura del jugador (u8 de CPlayerInfo+0x150).
 #[inline]
 pub unsafe fn get_max_armor() -> f32 {
-    (player_info_base().add(PLAYERINFO_OFFSET_MAX_ARMOR) as *const u8).read() as f32
+    let b = player_info_base();
+    if b.is_null() { return 100.0; }
+    (b.add(PLAYERINFO_OFFSET_MAX_ARMOR) as *const u8).read() as f32
 }
 
 /// Máximo de salud del jugador (u8 de CPlayerInfo+0x14F).
@@ -64,14 +69,17 @@ pub unsafe fn add_max_health(v: f32) {
 /// Fija m_nMaxArmour de CPlayerInfo (u8, offset 0x150).
 #[inline]
 pub unsafe fn set_max_armor(v: f32) {
-    let p = player_info_base().add(PLAYERINFO_OFFSET_MAX_ARMOR);
-    p.write(v.max(0.0).min(255.0) as u8);
+    let b = player_info_base();
+    if b.is_null() { return; }
+    b.add(PLAYERINFO_OFFSET_MAX_ARMOR).write(v.max(0.0).min(255.0) as u8);
 }
 
 /// Aumenta m_nMaxArmour de CPlayerInfo (u8, offset 0x150).
 #[inline]
 pub unsafe fn add_max_armor(v: f32) {
-    let p = player_info_base().add(PLAYERINFO_OFFSET_MAX_ARMOR);
+    let b = player_info_base();
+    if b.is_null() { return; }
+    let p = b.add(PLAYERINFO_OFFSET_MAX_ARMOR);
     let cur = p.read() as f32;
     let next = (cur + v).max(0.0).min(255.0) as u8;
     p.write(next);
@@ -185,15 +193,19 @@ pub unsafe fn restore_armor() {
 /// Lee el dinero del jugador — CPlayerInfo+0xB8 (i32), base 0xB7CD98.
 #[inline]
 pub unsafe fn get_money() -> i32 {
-    (player_info_base().add(PLAYERINFO_OFFSET_MONEY) as *const i32).read()
+    let b = player_info_base();
+    if b.is_null() { return 0; }
+    (b.add(PLAYERINFO_OFFSET_MONEY) as *const i32).read()
 }
 
 /// Fija dinero real y mostrado (+0xB8 y +0xBC) para que el HUD se actualice.
 #[inline]
 pub unsafe fn set_money(v: i32) {
+    let b = player_info_base();
+    if b.is_null() { return; }
     let v = v.max(0).min(9_999_999);
-    (player_info_base().add(PLAYERINFO_OFFSET_MONEY) as *mut i32).write(v);
-    (player_info_base().add(0xBC) as *mut i32).write(v);
+    (b.add(PLAYERINFO_OFFSET_MONEY) as *mut i32).write(v);
+    (b.add(0xBC) as *mut i32).write(v);
 }
 
 /// Suma dinero al jugador.
