@@ -290,4 +290,5 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | Investigación `player_alive`: opcode 0116 = flag de misión `0xBA67CC` (función `0x56D220`), no vida real. Nativa cambiada a `CPed::IsAlive`; documentado en `evidence/player.md`. |
 | 2026-11-29 | **Fase 6 grupo 2 implementado**: health_above/armor_add/max_health_up/max_armor_up/max_armor vía SCM; `GET_PLAYER_MAX_ARMOUR 0945` añadido al catálogo; test de empaquetado (22); catálogo 86 entradas. |
 | 2026-11-29 | Fix grupo 2 tras primera prueba: handler `0945` escribe byte 0/1 (leído como float dio ~1.4e-40) → `player_max_armor` lee `CPlayerInfo+0x150`; `055F` consume 1 parámetro; prueba movida a F2..F5 dentro de partida con armadura a 0. |
+| 2026-11-29 | Fix final grupo 2: todos los opcodes del grupo 2 sustituidos por campos directos (los handlers tenían parámetros inconsistentes y 055F crasheaba). Base CPlayerInfo corregida a `CWorld::Players 0xB7CD98`. Budget de frame subido a 3000us por las 2 llamadas SCM de la cámara fija. |
 

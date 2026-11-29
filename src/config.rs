@@ -19,7 +19,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            frame_budget_us:   2000,
+            frame_budget_us:   3000,
             trace_native_args: false,
             scm_probe:         false,
             key_health:        vk::F6,
@@ -30,7 +30,7 @@ impl Default for Config {
 }
 
 static mut CONFIG: Config = Config {
-    frame_budget_us:   2000,
+    frame_budget_us:   3000,
     trace_native_args: false,
     scm_probe:         false,
     key_health:        vk::F6,
@@ -139,7 +139,7 @@ mod tests {
     #[test]
     fn defaults() {
         let c = Config::default();
-        assert_eq!(c.frame_budget_us, 2000);
+        assert_eq!(c.frame_budget_us, 3000);
         assert!(!c.trace_native_args && !c.scm_probe);
         assert_eq!(c.key_health, vk::F6);
     }

@@ -1012,29 +1012,32 @@ fn native_player_bool_cmd(id: u32, name: &str, args: &[Value]) -> Result<Value, 
     Ok(Value::Nil)
 }
 
-/// IS_PLAYER_HEALTH_GREATER 0x0183 — (índice 0, umbral float) → bool.
+/// Comparación directa de salud (CPed+0x540) — el opcode 0183 tiene
+/// empaquetado ambiguo y devolvía false incluso con salud 100.
 fn native_player_health_above(args: &[Value]) -> Result<Value, VmError> {
     let threshold = arg_f32(args, 0)?;
-    let cond = ScmCall::new(opcodes::IS_PLAYER_HEALTH_GREATER)
-        .arg_i32(0)
-        .arg_f32(threshold)
-        .call()
-        .map_err(scm_err)?;
-    crate::log!("SCM IS_PLAYER_HEALTH_GREATER(0, {}) -> {}", threshold, cond);
-    Ok(Value::Bool(cond))
+    let value = unsafe { crate::player::get_health() };
+    let above = value > threshold;
+    crate::log!("player.health {:.1} > {:.1} -> {}", value, threshold, above);
+    Ok(Value::Bool(above))
 }
 
-/// Comandos de jugador con un float: (índice 0, valor float).
+/// Aritmética directa sobre campos verificados del jugador. Los opcodes
+/// 035E/055E/055F tienen handlers con números de parámetros inconsistentes
+/// (y 055F llegó a crashear); leer/escribir los campos es seguro y predictable.
 fn native_player_float_cmd(id: u32, name: &str, args: &[Value]) -> Result<Value, VmError> {
     let v = arg_f32(args, 0)?.max(0.0);
-    // Los handlers de 055E/055F/035E consumen distinto número de parámetros;
-    // 035E usa 2 (índice + float) y 055F usa 1 (solo float).
-    let params = if id == opcodes::INCREASE_PLAYER_MAX_ARMOUR { 1 } else { 2 };
-    let mut c = ScmCall::new(id);
-    if params == 2 { c.arg_i32(0); }
-    c.arg_f32(v);
-    c.call().map_err(scm_err)?;
-    crate::log!("SCM {}({}) [params={}]", name, v, params);
+    unsafe {
+        if id == opcodes::ADD_ARMOUR_TO_PLAYER {
+            let cur = crate::player::get_armor();
+            crate::player::set_armor(cur + v);
+        } else if id == opcodes::INCREASE_PLAYER_MAX_HEALTH {
+            crate::player::add_max_health(v);
+        } else if id == opcodes::INCREASE_PLAYER_MAX_ARMOUR {
+            crate::player::add_max_armor(v);
+        }
+    }
+    crate::log!("player {} += {:.1} (campo directo)", name, v);
     Ok(Value::Nil)
 }
 

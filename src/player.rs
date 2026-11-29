@@ -9,7 +9,7 @@ use crate::game::{
     PED_OFFSET_HEALTH, PED_OFFSET_MAX_HEALTH, PED_OFFSET_ARMOR,
     PLAYERINFO_OFFSET_MONEY,
     PLACEABLE_OFFSET_MATRIX, PLACEABLE_OFFSET_POS, MATRIX_OFFSET_POS,
-    PLAYERINFO_OFFSET_MAX_HEALTH, PLAYERINFO_OFFSET_MAX_ARMOR,
+    PLAYERINFO_OFFSET_MAX_HEALTH, PLAYERINFO_OFFSET_MAX_ARMOR, CWORLD_PLAYERS_NEW,
 };
 use crate::log;
 
@@ -30,10 +30,11 @@ pub unsafe fn get_ped() -> *mut u8 {
     ped_ptr as *mut u8
 }
 
-/// CPlayerInfo[0] base — el array inline empieza en CWORLD_PLAYERS (0xB74490).
+/// CWorld::Players es un array INLINE de CPlayerInfo en 0xB7CD98 (stride 0x190).
+/// 0xB74490 es el pool de peds (doble deref) — usarlo como CPlayerInfo daba 0.
 #[inline]
 unsafe fn player_info_base() -> *mut u8 {
-    CWORLD_PLAYERS as *mut u8
+    CWORLD_PLAYERS_NEW as *mut u8
 }
 
 /// Máximo de armadura del jugador (u8 de CPlayerInfo+0x150).
@@ -46,6 +47,27 @@ pub unsafe fn get_max_armor() -> f32 {
 #[inline]
 pub unsafe fn get_max_health_stat() -> f32 {
     (player_info_base().add(PLAYERINFO_OFFSET_MAX_HEALTH) as *const u8).read() as f32
+}
+
+/// Aumenta m_fMaxHealth del CPed (offset 0x544) y re-clampa la salud actual.
+#[inline]
+pub unsafe fn add_max_health(v: f32) {
+    let ped = get_ped();
+    if ped.is_null() { return; }
+    let cur = read_float(ped, PED_OFFSET_MAX_HEALTH);
+    let next = (cur + v).max(1.0).min(1000.0);
+    write_float(ped, PED_OFFSET_MAX_HEALTH, next);
+    let hp = read_float(ped, PED_OFFSET_HEALTH);
+    if hp > next { write_float(ped, PED_OFFSET_HEALTH, next); }
+}
+
+/// Aumenta m_nMaxArmour de CPlayerInfo (u8, offset 0x150).
+#[inline]
+pub unsafe fn add_max_armor(v: f32) {
+    let p = player_info_base().add(PLAYERINFO_OFFSET_MAX_ARMOR);
+    let cur = p.read() as f32;
+    let next = (cur + v).max(0.0).min(255.0) as u8;
+    p.write(next);
 }
 
 /// Posición real del ped siguiendo `CPlaceable::GetPosition()` de plugin-sdk:

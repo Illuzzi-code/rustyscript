@@ -145,7 +145,7 @@ al objetivo). Resultados del primer arranque con `scripts/PRUEBA-RustyScript.rsc
 | `player.x/y/z` | ✅ **Corregido** con `CPlaceable::GetPosition()` de plugin-sdk (antes leía `+0x44` → `(0,0,0)`); F1 muestra el blip en la posición real |
 | Fase 3.6 (`spawn_vehicle`/`create_actor`/`give_weapon`/`delete_actor`) | ✅ **Validada**: NUM1/NUM2 crean entidades en coordenadas dadas, NUM3 da arma, NUM4 borra sin recrear |
 | Fase 5 (`camera_fixed`/`camera_point`/`camera_restore`/`fade_out`/`fade_in`/`widescreen`/`time_scale`) | ✅ **Validada**: NUM5 fija la cámara (015F + 0160 juntos cada frame), NUM6 apunta, NUM7 restaura, NUM8 fade, NUM9 widescreen, NUM0 ralentí |
-| Fase 6 grupos 1-2 | ✅ **Validados**: `player_alive` corregido (flag de misión → `CPed::IsAlive`); `player_max_armor` lee `CPlayerInfo+0x150` porque el opcode 0945 devolvía un byte; `055F` consume 1 parámetro |
+| Fase 6 grupos 1-2 | ✅ **Validados**: `player_alive` corregido (flag de misión → `CPed::IsAlive`); el grupo 2 usa campos directos verificados porque los opcodes 0183/035E/055E/055F/0945 tenían empaquetado inconsistente (055F crasheaba) |
 
 **Resultado: Fases 0-5 (básicas) cerradas y validadas en juego; Fase 4 en pulido.**
 `docs/natives.toml` marca 34 entradas como `tested = true` y 66 como activas. El detalle de
@@ -291,7 +291,7 @@ Teclas del núcleo (independientes de los scripts): **F6** salud, **F7** armadur
 Coloca un `RustyScript.toml` junto al `.asi` para cambiar valores sin recompilar:
 
 ```toml
-frame_budget_us   = 2000      # presupuesto por frame en microsegundos
+frame_budget_us   = 3000      # presupuesto por frame en microsegundos
 trace_native_args = false     # true = traza detallada de nativas en el log
 scm_probe         = false     # true = habilita scm_probe()
 key_health        = F6        # también acepta NUM0..NUM9 o VK (117 / 0x75)

@@ -176,8 +176,12 @@ Orden de menor a mayor riesgo, reutilizando `ScmCall`:
      (solo el float, sin índice). Nuestro envío de 2 parámetros dejaba el segundo sin consumir.
    - `GET_PLAYER_MAX_ARMOUR 0945` → handler `0x485037`, `CollectParameters(1)` y escribe
      un **byte 0/1** en el slot; al leerlo como float daba `~1.4e-40`. No es un float.
-   Por eso `player_max_armor()` lee ahora `CPlayerInfo::m_nMaxArmour` (`+0x150`, u8)
-   directamente, y `player_max_armor_up()` envía 1 parámetro. `CPlayerInfo.h` confirma
+   Por eso **todas las nativas del grupo 2 usan campos directos verificados**, no
+   opcodes: `health_above` compara `CPed+0x540`, `armor_add` suma sobre `CPed+0x548`,
+   `max_health_up` escribe `CPed+0x544`, `max_armor_up` escribe `CPlayerInfo+0x150`,
+   y `max_armor` lee `CPlayerInfo+0x150`. La base correcta de `CPlayerInfo[0]` es
+   `CWorld::Players` (`0xB7CD98`, array inline) — usar `0xB74490` (pool de peds)
+   devolvía 0. Los opcodes siguen catalogados pero no se invocan. `CPlayerInfo.h` confirma
    `m_nMaxHealth +0x14F` y `m_nMaxArmour +0x150`.
    - `IS_PLAYER_HEALTH_GREATER` devuelve `false` en `on start` porque el ped del jugador
      aún no está activo; probar con F2 ya dentro de partida.
