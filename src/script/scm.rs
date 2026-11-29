@@ -395,7 +395,7 @@ mod tests {
         let mut value = 0f32;
         let mut c = ScmCall::new(opcodes::GET_PLAYER_MAX_ARMOUR);
         c.arg_i32(0).out_f32(&mut value);
-        assert_eq!(&c.code()[..2], &[0x45, 0x09]); // 0x0945
+        assert_eq!(&c.code()[..2], &[0x45, 0x09]); // 0x0945 (catalogado, no usado)
         assert_eq!(&c.code()[2..], &[PARAM_INT32, 0, 0, 0, 0, PARAM_LOCAL_VAR, 0, 0]);
     }
 

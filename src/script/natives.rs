@@ -1027,22 +1027,23 @@ fn native_player_health_above(args: &[Value]) -> Result<Value, VmError> {
 /// Comandos de jugador con un float: (índice 0, valor float).
 fn native_player_float_cmd(id: u32, name: &str, args: &[Value]) -> Result<Value, VmError> {
     let v = arg_f32(args, 0)?.max(0.0);
-    ScmCall::new(id).arg_i32(0).arg_f32(v).call().map_err(scm_err)?;
-    crate::log!("SCM {}(0, {})", name, v);
+    // Los handlers de 055E/055F/035E consumen distinto número de parámetros;
+    // 035E usa 2 (índice + float) y 055F usa 1 (solo float).
+    let params = if id == opcodes::INCREASE_PLAYER_MAX_ARMOUR { 1 } else { 2 };
+    let mut c = ScmCall::new(id);
+    if params == 2 { c.arg_i32(0); }
+    c.arg_f32(v);
+    c.call().map_err(scm_err)?;
+    crate::log!("SCM {}({}) [params={}]", name, v, params);
     Ok(Value::Nil)
 }
 
-/// GET_PLAYER_MAX_ARMOUR 0x0945 — (índice 0) → float en variable local.
-/// El máximo de armadura también está en CPlayerPed+0x548 vía GET_CHAR_ARMOUR;
-/// usamos el opcode para no depender del handle.
+/// Máximo de armadura — leemos CPlayerInfo::m_nMaxArmour (+0x150) en vez del
+/// opcode 0945: su handler (0x485037) solo consume 1 parámetro y escribe un
+/// byte 0/1 en el slot, que interpretado como float daba ~1.4e-40.
 fn native_player_max_armor() -> Result<Value, VmError> {
-    let mut value = 0f32;
-    ScmCall::new(opcodes::GET_PLAYER_MAX_ARMOUR)
-        .arg_i32(0)
-        .out_f32(&mut value)
-        .call()
-        .map_err(scm_err)?;
-    crate::log!("SCM GET_PLAYER_MAX_ARMOUR(0) -> {}", value);
+    let value = unsafe { crate::player::get_max_armor() };
+    crate::log!("CPlayerInfo::m_nMaxArmour -> {}", value);
     Ok(Value::Float(value))
 }
 

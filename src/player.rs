@@ -9,6 +9,7 @@ use crate::game::{
     PED_OFFSET_HEALTH, PED_OFFSET_MAX_HEALTH, PED_OFFSET_ARMOR,
     PLAYERINFO_OFFSET_MONEY,
     PLACEABLE_OFFSET_MATRIX, PLACEABLE_OFFSET_POS, MATRIX_OFFSET_POS,
+    PLAYERINFO_OFFSET_MAX_HEALTH, PLAYERINFO_OFFSET_MAX_ARMOR,
 };
 use crate::log;
 
@@ -27,6 +28,24 @@ pub unsafe fn get_ped() -> *mut u8 {
     // 2ª deref: CPlayerInfo[0]+0x00 contiene el puntero al CPed
     let ped_ptr = (player_info_base as *const usize).read();
     ped_ptr as *mut u8
+}
+
+/// CPlayerInfo[0] base — el array inline empieza en CWORLD_PLAYERS (0xB74490).
+#[inline]
+unsafe fn player_info_base() -> *mut u8 {
+    CWORLD_PLAYERS as *mut u8
+}
+
+/// Máximo de armadura del jugador (u8 de CPlayerInfo+0x150).
+#[inline]
+pub unsafe fn get_max_armor() -> f32 {
+    (player_info_base().add(PLAYERINFO_OFFSET_MAX_ARMOR) as *const u8).read() as f32
+}
+
+/// Máximo de salud del jugador (u8 de CPlayerInfo+0x14F).
+#[inline]
+pub unsafe fn get_max_health_stat() -> f32 {
+    (player_info_base().add(PLAYERINFO_OFFSET_MAX_HEALTH) as *const u8).read() as f32
 }
 
 /// Posición real del ped siguiendo `CPlaceable::GetPosition()` de plugin-sdk:

@@ -76,6 +76,13 @@ pub const WEATHER_NEW: usize = 0xC81324;
 
 // ── Offsets dentro de CPed ─────────────────────────────────────────────────
 
+/// CPlayerInfo::m_nMaxHealth / m_nMaxArmour (u8) — plugin-sdk CPlayerInfo.h:
+/// VALIDATE_OFFSET m_nMaxHealth 0x14F, m_nMaxArmour 0x150.
+/// El opcode 0945 (GET_PLAYER_MAX_ARMOUR) escribe un byte 0/1, no un float;
+/// la vía fiable es leer estos campos desde CPlayerInfo[0].
+pub const PLAYERINFO_OFFSET_MAX_HEALTH: usize = 0x14F;
+pub const PLAYERINFO_OFFSET_MAX_ARMOR:  usize = 0x150;
+
 /// CPed::m_fHealth (f32) — confirmado in-game: 23.6→100.1
 pub const PED_OFFSET_HEALTH:     usize = 0x540;
 
