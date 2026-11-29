@@ -90,6 +90,12 @@ pub fn call_native(func: &NativeFunc, args: &[Value]) -> Result<Value, VmError> 
         NativeFunc::PlayerGiveWeapon     => native_player_give_weapon(args),
         NativeFunc::PlayerAmmo           => native_player_ammo(opcodes::SET_CHAR_AMMO, "SET_CHAR_AMMO", args),
         NativeFunc::PlayerAmmoAdd        => native_player_ammo(opcodes::ADD_AMMO_TO_CHAR, "ADD_AMMO_TO_CHAR", args),
+        NativeFunc::SphereAdd            => native_sphere_add(args),
+        NativeFunc::MarkerAdd            => native_marker_add(args),
+        NativeFunc::MarkerRemove         => native_marker_remove(args),
+        NativeFunc::MarkerClearAll       => native_marker_clear_all(),
+        NativeFunc::PlayerInArea         => native_player_in_area(args),
+        NativeFunc::PlayerNear           => native_player_near(args),
         // Wait is handled directly by the VM's Opcode::Wait, never reaches here.
         NativeFunc::Wait => Err(VmError {
             msg: String::from("wait() must be compiled to Opcode::Wait"),
@@ -1188,6 +1194,76 @@ fn native_player_ammo(id: u32, name: &str, args: &[Value]) -> Result<Value, VmEr
     ScmCall::new(id).arg_i32(h).arg_i32(22).arg_i32(n).call().map_err(scm_err)?;
     crate::log!("SCM {}(jugador {}, pistol, {})", name, h, n);
     Ok(Value::Nil)
+}
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// FASE 8 — MISIONES: esferas, marcadores y zonas
+// ════════════════════════════════════════════════════════════════════════════
+
+/// ADD_SPHERE 0x03BC — handler 0x47C598 con CollectParameters(4): x,y,z,radius.
+fn native_sphere_add(args: &[Value]) -> Result<Value, VmError> {
+    let x = arg_f32(args, 0)?; let y = arg_f32(args, 1)?;
+    let z = arg_f32(args, 2)?; let r = arg_f32(args, 3)?.max(0.0);
+    let mut slot = -1i32;
+    ScmCall::new(opcodes::ADD_SPHERE)
+        .arg_f32(x).arg_f32(y).arg_f32(z).arg_f32(r)
+        .out_i32(&mut slot)
+        .call().map_err(scm_err)?;
+    let h = unsafe { track_handle(slot) };
+    crate::log!("SCM ADD_SPHERE({:.1},{:.1},{:.1},{:.1}) -> {:?}", x, y, z, r, h);
+    Ok(h)
+}
+
+/// C3dMarkers::User3dMarkerSet @0x720FD0 (cdecl) — 5 slots de misión.
+fn native_marker_add(args: &[Value]) -> Result<Value, VmError> {
+    let x = arg_f32(args, 0)?; let y = arg_f32(args, 1)?; let z = arg_f32(args, 2)?;
+    let colour = arg_i32(args, 3)?.clamp(0, 255);
+    unsafe {
+        let f: unsafe extern "C" fn(f32, f32, f32, i32) -> i32 =
+            core::mem::transmute(crate::game::USER_3D_MARKER_SET);
+        let slot = f(x, y, z, colour);
+        let h = unsafe { track_handle(slot) };
+        crate::log!("C3dMarkers::User3dMarkerSet({:.1},{:.1},{:.1},{}) -> {:?}", x, y, z, colour, h);
+        Ok(h)
+    }
+}
+
+fn native_marker_remove(args: &[Value]) -> Result<Value, VmError> {
+    unsafe {
+        let slot = resolve_handle(&args[0]).ok_or_else(|| VmError {
+            msg: String::from("error[E12]: handle de marcador inválido"), line: 0,
+        })?;
+        let f: unsafe extern "C" fn(i32) = core::mem::transmute(crate::game::USER_3D_MARKER_DELETE);
+        f(slot);
+        untrack_handle(&args[0]);
+        crate::log!("C3dMarkers::User3dMarkerDelete({})", slot);
+    }
+    Ok(Value::Nil)
+}
+
+fn native_marker_clear_all() -> Result<Value, VmError> {
+    unsafe {
+        let f: unsafe extern "C" fn() = core::mem::transmute(crate::game::USER_3D_MARKER_DELETE_ALL);
+        f();
+    }
+    crate::log!("C3dMarkers::User3dMarkerDeleteAll()");
+    Ok(Value::Nil)
+}
+
+fn native_player_in_area(args: &[Value]) -> Result<Value, VmError> {
+    let (x, y, z) = unsafe { crate::player::get_position() };
+    let r = |i: usize| arg_f32(args, i).unwrap_or(0.0);
+    let inside = x >= r(0) && x <= r(3) && y >= r(1) && y <= r(4) && z >= r(2) && z <= r(5);
+    Ok(Value::Bool(inside))
+}
+
+fn native_player_near(args: &[Value]) -> Result<Value, VmError> {
+    let (x, y, z) = unsafe { crate::player::get_position() };
+    let dx = x - arg_f32(args, 0)?; let dy = y - arg_f32(args, 1)?; let dz = z - arg_f32(args, 2)?;
+    let radius = arg_f32(args, 3)?.max(0.0);
+    let near = (dx * dx + dy * dy + dz * dz) <= radius * radius;
+    Ok(Value::Bool(near))
 }
 
 /// Dinero del jugador vía opcodes canónicos del juego (un solo parámetro):

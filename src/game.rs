@@ -243,3 +243,13 @@ pub mod weather {
     pub const OVERCAST:    u16 = 10;
     pub const DESERT:      u16 = 11;
 }
+
+// ── C3dMarkers (plugin-sdk C3dMarkers.cpp) ─────────────────────────────────
+/// cdecl int User3dMarkerSet(float x, float y, float z, int colour) -> slot
+pub const USER_3D_MARKER_SET: usize = 0x720FD0;
+/// cdecl void User3dMarkerDelete(int slot)
+pub const USER_3D_MARKER_DELETE: usize = 0x721090;
+/// cdecl void User3dMarkerDeleteAll()
+pub const USER_3D_MARKER_DELETE_ALL: usize = 0x7210B0;
+/// tUser3dMarker[] — 5 slots de 0x1C
+pub const USER_3D_MARKERS: usize = 0xC80258;

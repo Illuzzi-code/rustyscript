@@ -414,6 +414,15 @@ mod tests {
     }
 
     #[test]
+    fn add_sphere_codifica_cuatro_floats_y_salida() {
+        let mut out = -1i32;
+        let mut c = ScmCall::new(opcodes::ADD_SPHERE);
+        c.arg_f32(1.0).arg_f32(2.0).arg_f32(3.0).arg_f32(4.0).out_i32(&mut out);
+        assert_eq!(&c.code()[..2], &[0xBC, 0x03]); // 0x03BC
+        assert_eq!(c.code().len(), 2 + 4 * 5 + 3);
+    }
+
+    #[test]
     fn layout_de_running_script() {
         assert_eq!(core::mem::size_of::<RunningScript>(), 0xE0);
         assert_eq!(core::mem::offset_of!(RunningScript, stack), 0x18);

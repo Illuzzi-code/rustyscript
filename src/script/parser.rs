@@ -170,6 +170,13 @@ pub enum NativeFunc {
     PlayerGiveWeapon,    // (weapon: int, ammo: int)  — GIVE_WEAPON_TO_PLAYER 01B1
     PlayerAmmo,          // (n: int)                 — SET_PLAYER_AMMO 017A
     PlayerAmmoAdd,       // (n: int)                 — ADD_AMMO_TO_PLAYER 0113
+    // Fase 8 — misiones
+    SphereAdd,           // (x,y,z,radius) -> handle  — ADD_SPHERE 03BC
+    MarkerAdd,           // (x,y,z,colour) -> handle  — C3dMarkers::User3dMarkerSet
+    MarkerRemove,        // (handle)
+    MarkerClearAll,      // ()
+    PlayerInArea,        // (x1,y1,z1,x2,y2,z2) -> bool
+    PlayerNear,          // (x,y,z,radius) -> bool
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -839,6 +846,12 @@ fn ident_to_native_func(s: &str) -> Option<NativeFunc> {
         "player_give_weapon"    => Some(NativeFunc::PlayerGiveWeapon),
         "player_ammo"           => Some(NativeFunc::PlayerAmmo),
         "player_ammo_add"       => Some(NativeFunc::PlayerAmmoAdd),
+        "sphere_add"            => Some(NativeFunc::SphereAdd),
+        "marker_add"            => Some(NativeFunc::MarkerAdd),
+        "marker_remove"         => Some(NativeFunc::MarkerRemove),
+        "marker_clear_all"      => Some(NativeFunc::MarkerClearAll),
+        "player_in_area"        => Some(NativeFunc::PlayerInArea),
+        "player_near"           => Some(NativeFunc::PlayerNear),
         _                => None,
     }
 }
