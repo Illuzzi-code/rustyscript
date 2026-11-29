@@ -557,7 +557,9 @@ fn store_field(f: &NativeField, v: Value) -> Result<(), VmError> {
                 // position is read-only in v0.1
             }
             NativeField::Money => {
-                // MEDIA confidence — ignore until verified
+                let value = arg_i32_vm(&v);
+                crate::script::natives::money_set(value)?;
+                crate::log!("player.money = {}", value);
             }
             NativeField::WantedLevel => {
                 // Escribe vía CWanted::SetWantedLevel para mantener caos y HUD sincronizados.

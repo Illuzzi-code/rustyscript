@@ -199,7 +199,9 @@ Orden de menor a mayor riesgo, reutilizando `ScmCall`:
    mantiene el HUD sincronizado. Los intentos de escribir `CPlayerInfo+0xB8/+0xBC`
    daban valores aleatorios (506, 9999999, 393849) porque el juego sincroniza el
    dinero desde otro sitio; **se abandonó el acceso directo para dinero**.
-   `player.money = X` se implementa como `ADD_SCORE(X - STORE_SCORE())`.
+   `player.money = X` se implementa como `ADD_SCORE(X - STORE_SCORE())`. El brazo
+   `NativeField::Money` de `store_field` en `vm.rs` era un stub que ignoraba la
+   escritura (era el origen de que M y B no hicieran nada); corregido 29-11-2026.
 
    Semántica de la prueba: **M** = `player.money = 5000` (asignar), **N** =
    `player_money_add(250)` (sumar) y `player_money_above(1000)` (¿money > 1000?

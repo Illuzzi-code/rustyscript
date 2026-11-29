@@ -297,4 +297,5 @@ Copy-Item "target\i686-pc-windows-msvc\release\rustymod.dll" `
 | 2026-11-29 | Fix dinero: `CWorld::Players 0xB7CD98` contiene un puntero a CPlayerInfo[0]; usar la VA directa daba 350 y las escrituras no persistían. Ahora `player.money = 5000` y `+= 250` funcionan; log con el valor real. |
 | 2026-11-29 | Fix dinero 2: se abandonan los campos directos (valores aleatorios) y se usan opcodes canónicos ADD_SCORE 0109 / IS_SCORE_GREATER 010A / STORE_SCORE 010B, de un parámetro, con HUD sincronizado. |
 | 2026-11-29 | Fix dinero 3: handlers reales localizados (IS_SCORE_GREATER @0x4672F1 consume 2 parámetros; ADD_SCORE @0x467C83 consume destino+valor). Corregido empaquetado de los 3 opcodes de dinero. |
+| 2026-11-29 | Fix dinero 4: `NativeField::Money` en `vm.rs::store_field` era todavía el stub que ignoraba escrituras; por eso M/B no emitían nada. Ahora usa `money_set()` (ADD_SCORE con delta). |
 
