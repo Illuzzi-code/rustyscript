@@ -1387,6 +1387,9 @@ pub const CHANGE_BLIP_THRESHOLD: u32 = 0x1055C;
 pub const MAKE_PLAYER_FIRE_PROOF: u32 = 0x1055D;
 pub const INCREASE_PLAYER_MAX_HEALTH: u32 = 0x1055E;
 pub const INCREASE_PLAYER_MAX_ARMOUR: u32 = 0x1055F;
+/// Generado por el script de importación solo cubría el bloque GTA IV; este
+/// opcode SA (0x0945) existe en ScriptCommandNames.h y se añade a mano.
+pub const GET_PLAYER_MAX_ARMOUR: u32 = 0x10945;
 pub const CREATE_RANDOM_CHAR_AS_DRIVER: u32 = 0x10560;
 pub const CREATE_RANDOM_CHAR_AS_PASSENGER: u32 = 0x10561;
 pub const SET_CHAR_IGNORE_THREATS_BEHIND_OBJECTS: u32 = 0x10562;

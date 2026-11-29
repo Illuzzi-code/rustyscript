@@ -382,6 +382,24 @@ mod tests {
     }
 
     #[test]
+    fn comandos_grupo2_health_armour() {
+        let mut c = ScmCall::new(opcodes::IS_PLAYER_HEALTH_GREATER);
+        c.arg_i32(0).arg_f32(50.0);
+        assert_eq!(&c.code()[..2], &[0x83, 0x01]); // 0x0183
+        assert_eq!(c.code().len(), 2 + 5 + 5);
+
+        let mut c = ScmCall::new(opcodes::ADD_ARMOUR_TO_PLAYER);
+        c.arg_i32(0).arg_f32(25.0);
+        assert_eq!(&c.code()[..2], &[0x5E, 0x03]); // 0x035E
+
+        let mut value = 0f32;
+        let mut c = ScmCall::new(opcodes::GET_PLAYER_MAX_ARMOUR);
+        c.arg_i32(0).out_f32(&mut value);
+        assert_eq!(&c.code()[..2], &[0x45, 0x09]); // 0x0945
+        assert_eq!(&c.code()[2..], &[PARAM_INT32, 0, 0, 0, 0, PARAM_LOCAL_VAR, 0, 0]);
+    }
+
+    #[test]
     fn layout_de_running_script() {
         assert_eq!(core::mem::size_of::<RunningScript>(), 0xE0);
         assert_eq!(core::mem::offset_of!(RunningScript, stack), 0x18);

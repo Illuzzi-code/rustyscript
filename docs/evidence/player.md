@@ -164,9 +164,11 @@ Orden de menor a mayor riesgo, reutilizando `ScmCall`:
    **Nota**: `player_alive()` puede devolver `false` si se llama en `on start`, porque
    el CPed del jugador aún no está activo; la prueba vuelve a comprobarlo tras los
    `wait()` ya dentro de partida.
-2. **Salud/armadura por opcode** (manteniendo los directos como fallback):
-   `player_health_above()`, `player_armor_add()`, `player_max_health_up()`,
-   `player_max_armor()`.
+2. ✅ **Grupo 2 implementado** (2026-11-29): `player_health_above()` (`0183`),
+   `player_armor_add()` (`035E`), `player_max_health_up()` (`055E`),
+   `player_max_armor_up()` (`055F`) y `player_max_armor()` (`0945`).
+   `player.max_health` ya existía como campo directo (`CPed+0x544`); **no existía**
+   `player.max_armor`, ahora cubierto por el opcode. Prueba: `PRUEBA-PLAYER2.rscript`.
 3. **Wanted completo**: `wanted_no_drop`, `is_wanted`, `store_wanted`,
    `wanted_multiplier`, `wanted_flashing`.
 4. **Dinero**: validar `STORE_SCORE 0x010B` en partida; solo entonces activar

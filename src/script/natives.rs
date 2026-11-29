@@ -73,6 +73,12 @@ pub fn call_native(func: &NativeFunc, args: &[Value]) -> Result<Value, VmError> 
         NativeFunc::PlayerDead           => scm_cond(opcodes::IS_PLAYER_DEAD, "IS_PLAYER_DEAD"),
         NativeFunc::PlayerControl        => native_player_bool_cmd(opcodes::SET_PLAYER_CONTROL, "SET_PLAYER_CONTROL", args),
         NativeFunc::PlayerInvincible     => native_player_bool_cmd(opcodes::SET_PLAYER_INVINCIBLE, "SET_PLAYER_INVINCIBLE", args),
+        // Fase 6 grupo 2
+        NativeFunc::PlayerHealthAbove    => native_player_health_above(args),
+        NativeFunc::PlayerArmorAdd       => native_player_float_cmd(opcodes::ADD_ARMOUR_TO_PLAYER, "ADD_ARMOUR_TO_PLAYER", args),
+        NativeFunc::PlayerMaxHealthUp    => native_player_float_cmd(opcodes::INCREASE_PLAYER_MAX_HEALTH, "INCREASE_PLAYER_MAX_HEALTH", args),
+        NativeFunc::PlayerMaxArmorUp     => native_player_float_cmd(opcodes::INCREASE_PLAYER_MAX_ARMOUR, "INCREASE_PLAYER_MAX_ARMOUR", args),
+        NativeFunc::PlayerMaxArmor       => native_player_max_armor(),
         // Wait is handled directly by the VM's Opcode::Wait, never reaches here.
         NativeFunc::Wait => Err(VmError {
             msg: String::from("wait() must be compiled to Opcode::Wait"),
@@ -1004,6 +1010,40 @@ fn native_player_bool_cmd(id: u32, name: &str, args: &[Value]) -> Result<Value, 
     ScmCall::new(id).arg_i32(0).arg_i32(if on { 1 } else { 0 }).call().map_err(scm_err)?;
     crate::log!("SCM {}(0, {})", name, on);
     Ok(Value::Nil)
+}
+
+/// IS_PLAYER_HEALTH_GREATER 0x0183 — (índice 0, umbral float) → bool.
+fn native_player_health_above(args: &[Value]) -> Result<Value, VmError> {
+    let threshold = arg_f32(args, 0)?;
+    let cond = ScmCall::new(opcodes::IS_PLAYER_HEALTH_GREATER)
+        .arg_i32(0)
+        .arg_f32(threshold)
+        .call()
+        .map_err(scm_err)?;
+    crate::log!("SCM IS_PLAYER_HEALTH_GREATER(0, {}) -> {}", threshold, cond);
+    Ok(Value::Bool(cond))
+}
+
+/// Comandos de jugador con un float: (índice 0, valor float).
+fn native_player_float_cmd(id: u32, name: &str, args: &[Value]) -> Result<Value, VmError> {
+    let v = arg_f32(args, 0)?.max(0.0);
+    ScmCall::new(id).arg_i32(0).arg_f32(v).call().map_err(scm_err)?;
+    crate::log!("SCM {}(0, {})", name, v);
+    Ok(Value::Nil)
+}
+
+/// GET_PLAYER_MAX_ARMOUR 0x0945 — (índice 0) → float en variable local.
+/// El máximo de armadura también está en CPlayerPed+0x548 vía GET_CHAR_ARMOUR;
+/// usamos el opcode para no depender del handle.
+fn native_player_max_armor() -> Result<Value, VmError> {
+    let mut value = 0f32;
+    ScmCall::new(opcodes::GET_PLAYER_MAX_ARMOUR)
+        .arg_i32(0)
+        .out_f32(&mut value)
+        .call()
+        .map_err(scm_err)?;
+    crate::log!("SCM GET_PLAYER_MAX_ARMOUR(0) -> {}", value);
+    Ok(Value::Float(value))
 }
 
 #[cfg(test)]

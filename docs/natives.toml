@@ -5,8 +5,8 @@
 #                   src/script/natives.rs y src/script/vm.rs
 # Referencia de ingeniería inversa: BASE-PARA-PROGRAMAR/ (plugin-sdk, NO versionado)
 #
-# Estado: 81 entradas en total
-#         61 activas (53 funciones + 8 campos de player; incluye 28 del puente SCM)
+# Estado: 86 entradas en total
+#         66 activas (58 funciones + 8 campos de player; incluye 33 del puente SCM)
 #         20 desactivadas: player.money (confianza MEDIA) + 19 planificadas/documentadas
 #         34 confirmadas en juego (tested = true), incluidas player.x/y/z y cinemáticas básicas
 #
@@ -1062,4 +1062,67 @@ active = true
 evidence = "docs/evidence/player.md"
 sdk_ref = "Commands::SET_PLAYER_INVINCIBLE"
 sdk_command = "0x1012D"
+tested = false
+
+# ── Fase 6 grupo 2 — salud/armadura (max_health ya existía como campo) ──────
+
+[[native]]
+name = "player_health_above"
+address = "scm:0x0183"
+convention = "scm_handler"
+signature = "fn(v: float) -> bool"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::IS_PLAYER_HEALTH_GREATER"
+sdk_command = "0x10183"
+tested = false
+
+[[native]]
+name = "player_armor_add"
+address = "scm:0x035E"
+convention = "scm_handler"
+signature = "fn(v: float)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::ADD_ARMOUR_TO_PLAYER"
+sdk_command = "0x1035E"
+tested = false
+
+[[native]]
+name = "player_max_health_up"
+address = "scm:0x055E"
+convention = "scm_handler"
+signature = "fn(v: float)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::INCREASE_PLAYER_MAX_HEALTH"
+sdk_command = "0x1055E"
+tested = false
+
+[[native]]
+name = "player_max_armor_up"
+address = "scm:0x055F"
+convention = "scm_handler"
+signature = "fn(v: float)"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::INCREASE_PLAYER_MAX_ARMOUR"
+sdk_command = "0x1055F"
+tested = false
+
+[[native]]
+name = "player_max_armor"
+address = "scm:0x0945"
+convention = "scm_handler"
+signature = "fn() -> float"
+confidence = "high"
+active = true
+evidence = "docs/evidence/player.md"
+sdk_ref = "Commands::GET_PLAYER_MAX_ARMOUR"
+sdk_command = "0x10945"
+note = "Opcode añadido a mano en opcodes.rs: el importador solo cubría el bloque GTA IV."
 tested = false

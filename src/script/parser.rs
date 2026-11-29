@@ -151,6 +151,12 @@ pub enum NativeFunc {
     PlayerDead,      // () -> bool
     PlayerControl,   // (on: bool)
     PlayerInvincible,// (on: bool)
+    // Fase 6 grupo 2 — salud/armadura (lo que faltaba; max_health ya existía como campo)
+    PlayerHealthAbove,   // (v: float) -> bool  — IS_PLAYER_HEALTH_GREATER 0183
+    PlayerArmorAdd,      // (v: float)          — ADD_ARMOUR_TO_PLAYER 035E
+    PlayerMaxHealthUp,   // (v: float)          — INCREASE_PLAYER_MAX_HEALTH 055E
+    PlayerMaxArmorUp,    // (v: float)          — INCREASE_PLAYER_MAX_ARMOUR 055F
+    PlayerMaxArmor,      // () -> float         — GET_PLAYER_MAX_ARMOUR 0945
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -802,6 +808,12 @@ fn ident_to_native_func(s: &str) -> Option<NativeFunc> {
         "player_dead"           => Some(NativeFunc::PlayerDead),
         "player_control"        => Some(NativeFunc::PlayerControl),
         "player_invincible"     => Some(NativeFunc::PlayerInvincible),
+        // Fase 6 grupo 2
+        "player_health_above"   => Some(NativeFunc::PlayerHealthAbove),
+        "player_armor_add"      => Some(NativeFunc::PlayerArmorAdd),
+        "player_max_health_up"  => Some(NativeFunc::PlayerMaxHealthUp),
+        "player_max_armor_up"   => Some(NativeFunc::PlayerMaxArmorUp),
+        "player_max_armor"      => Some(NativeFunc::PlayerMaxArmor),
         _                => None,
     }
 }

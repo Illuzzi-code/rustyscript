@@ -704,7 +704,12 @@ impl Compiler {
                     | NativeFunc::PlayerAlive
                     | NativeFunc::PlayerDead
                     | NativeFunc::PlayerControl
-                    | NativeFunc::PlayerInvincible => {} // allowed
+                    | NativeFunc::PlayerInvincible
+                    | NativeFunc::PlayerHealthAbove
+                    | NativeFunc::PlayerArmorAdd
+                    | NativeFunc::PlayerMaxHealthUp
+                    | NativeFunc::PlayerMaxArmorUp
+                    | NativeFunc::PlayerMaxArmor => {} // allowed
                 }
                 for arg in args {
                     self.emit_expr(arg, line)?;
@@ -786,5 +791,10 @@ fn native_arity(func: &NativeFunc) -> usize {
         NativeFunc::PlayerDead          => 0,
         NativeFunc::PlayerControl       => 1,
         NativeFunc::PlayerInvincible    => 1,
+        NativeFunc::PlayerHealthAbove   => 1,
+        NativeFunc::PlayerArmorAdd      => 1,
+        NativeFunc::PlayerMaxHealthUp   => 1,
+        NativeFunc::PlayerMaxArmorUp    => 1,
+        NativeFunc::PlayerMaxArmor      => 0,
     }
 }
